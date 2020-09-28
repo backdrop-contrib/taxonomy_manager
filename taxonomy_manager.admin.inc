@@ -1652,7 +1652,7 @@ function taxonomy_manager_form_term_merge_validate($form, &$form_state) {
   }
 
   if (count($selected_tids) < 1) {
-    form_set_error('term_merge', t("Please selecte terms you want to merge"));
+    form_set_error('term_merge', t("Please select terms you want to merge"));
     $form_state['rebuild'] = TRUE;
   }
   elseif (_taxonomy_manager_check_duplicates($form_state['values']['voc']->vid, $form_state['values']['term_merge']['dest_term'], $error_msg)) {
