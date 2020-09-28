@@ -1761,6 +1761,7 @@ function taxonomy_manager_term_data_form_ajax_callback($form, $form_state) {
 
 
 function taxonomy_manager_term_data_form_submit($form, &$form_state) {
+  unset($form_state['values']['parents']);
   $old_term = taxonomy_term_load($form_state['values']['tid']);
   $term = taxonomy_form_term_submit_build_taxonomy_term($form, $form_state);
 
