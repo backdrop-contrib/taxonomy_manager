@@ -411,7 +411,7 @@ function taxonomy_manager_search_form(&$form, $voc) {
     '#theme' => 'no_submit_button',
   );
 
-  $search_description = t("You can search directly for exisiting terms.
+  $search_description = t("You can search directly for existing terms.
       If your input doesn't match an existing term, it will be used for filtering root level terms (useful for non-hierarchical vocabularies).");
 
   $form['search'] = array(
