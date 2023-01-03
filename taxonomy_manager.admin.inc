@@ -564,6 +564,30 @@ function taxonomy_manager_add_form(&$form, $voc, $hide_form = TRUE) {
         --cat"),
     '#rows' => 10,
   );
+
+  // UUID import integrtion.
+  if (module_exists('uuid')) {
+    $form['add']['add_with_uuid'] = array(
+      '#type' => 'checkbox',
+      '#title' => t('Import terms with uuid'),
+      '#description' => t("You can add terms with uuid. Just add '|' separator after term name and uuid after separator.
+        <br />Example:<br />
+        animals|@uuid_1<br />
+        -canine|@uuid_2<br />
+        --dog|@uuid_3<br />
+        --wolf|@uuid_4<br />
+        -feline|@uuid_5<br />
+        --cat|@uuid_6", array(
+        '@uuid_1' => '36b3caa9-6575-4276-6575-1cc14217b3d5',
+        '@uuid_2' => '23c5cdc9-4276-87df-87df-1cc14217b3d6',
+        '@uuid_3' => '09c5aba9-6575-4276-6575-1cc14217b3d7',
+        '@uuid_4' => '45c5caa9-4276-87df-87df-1cc14217b3d8',
+        '@uuid_5' => '39c5caa9-6575-4276-6575-1cc14217b3d9',
+        '@uuid_6' => '30c5caa9-4276-87df-87df-1cc14217b3d0',
+      )),
+    );
+  }
+
   $form['add']['add'] = array(
     '#type' => 'submit',
     '#attributes' => array('class' => array('taxonomy-manager-buttons', 'add')),
@@ -747,12 +771,20 @@ function taxonomy_manager_export_form(&$form, &$form_state, $voc) {
     '#size' => 10,
   );
 
+  // UUID export integration.
+  if (module_exists('uuid')) {
+    $form['export']['export_with_uuid'] = array(
+      '#type' => 'checkbox',
+      '#title' => t('Export terms with uuid'),
+    );
+  }
+
   $format_options = array(
     'term_tree' => t('Term names with hierarchy'),
     'csv' => t('CSV'),
   );
-  $help_items[] = t('Term names with hierarchy: Only term names are exported. Child terms are prefixed with dashes. Uses the same format as for mass-import (Add button).');
-  $help_items[] = t('CSV: The comma-separated-values export has following columns: voc id | term id | term name | description | parent id 1 | ... | parent id n');
+  $help_items[] = t('Term names with hierarchy: Only term names are exported (or term names with uuid separated by "|" if "Export terms with uuid" is checked). Child terms are prefixed with dashes. Uses the same format as for mass-import (Add button).');
+  $help_items[] = t('CSV: The comma-separated-values export has following columns: voc id | term id | [term uuid] | term name | description | parent id 1 | ... | parent id n');
   $form['export']['format'] = array(
     '#type' => 'radios',
     '#title' => t('Format'),
@@ -1316,7 +1348,17 @@ function taxonomy_manager_form_add_submit($form, &$form_state) {
   $parents = isset($form_state['values']['taxonomy']['manager']['tree']['selected_terms']) ? $form_state['values']['taxonomy']['manager']['tree']['selected_terms'] : array();
   $lang = isset($form_state['values']['taxonomy']['manager']['top']['language']) ? $form_state['values']['taxonomy']['manager']['top']['language'] : "";
   $term_names_too_long = array();
-  $new_terms = taxonomy_manager_mass_add_terms($form_state['values']['add']['mass_add'], $form_state['values']['voc']->vid, $parents, $lang, $term_names_too_long);
+  $arguments = array(
+    $form_state['values']['add']['mass_add'],
+    $form_state['values']['voc']->vid,
+    $parents,
+    $lang,
+    &$term_names_too_long,
+  );
+  if (isset($form_state['values']['add']['add_with_uuid'])) {
+    $arguments[] = $form_state['values']['add']['add_with_uuid'];
+  }
+  $new_terms = call_user_func_array('taxonomy_manager_mass_add_terms', $arguments);
   $term_names = array();
   foreach ($new_terms as $term) {
     $term_names[] = $term->name;
@@ -1347,10 +1389,12 @@ function taxonomy_manager_form_add_submit($form, &$form_state) {
  * @param $term_names_too_long
  *   Return value that is used to indicate that some term names were too long
  *   and truncated to 255 characters.
+ * @param $add_with_uuid
+ *   If TRUE then save trems with uuid.
  *
  * @return An array of the newly inserted term objects
  */
-function taxonomy_manager_mass_add_terms($input, $vid, $parents, $lang = "", &$term_names_too_long = array()) {
+function taxonomy_manager_mass_add_terms($input, $vid, $parents, $lang = "", &$term_names_too_long = array(), $add_with_uuid = FALSE) {
   $new_terms = array();
   $terms = explode("\n", str_replace("\r", '', $input));
   $parents = count($parents) ? $parents : 0;
@@ -1386,6 +1430,15 @@ function taxonomy_manager_mass_add_terms($input, $vid, $parents, $lang = "", &$t
     }
 
     $term = new stdClass;
+    if ($add_with_uuid) {
+      $term_name_with_uuid = explode('|', $name);
+      if (isset($term_name_with_uuid[0])) {
+        $name = $term_name_with_uuid[0];
+      }
+      if (isset($term_name_with_uuid[1])) {
+        $term->uuid = $term_name_with_uuid[1];
+      }
+    }
     $term->name = $name;
     $term->vid = $vid;
     $term->parent = $current_parents;
@@ -2707,11 +2760,21 @@ function taxonomy_manager_export_form_submit($form, &$form_state) {
 
   $tree = taxonomy_manager_export_get_tree($voc->vid, $selected_tid, $options['depth'], $options['scope']);
   $data = '';
+  $arguments = array(
+    $tree,
+  );
   if ($options['format'] == 'csv') {
-    $data = taxonomy_manager_export_csv($tree, $options['csv']['delimiter']);
+    $arguments[] = $options['csv']['delimiter'];
+    if (isset($options['export_with_uuid'])) {
+      $arguments[] = $options['export_with_uuid'];
+    }
+    $data = call_user_func_array('taxonomy_manager_export_csv', $arguments);
   }
   elseif ($options['format'] == 'term_tree') {
-    $data = taxonomy_manager_export_term_tree($tree);
+    if (isset($options['export_with_uuid'])) {
+      $arguments[] = $options['export_with_uuid'];
+    }
+    $data = call_user_func_array('taxonomy_manager_export_term_tree', $arguments);
   }
 
   $form_state['values']['export']['data'] = $data;
@@ -2728,12 +2791,15 @@ function taxonomy_manager_export_ajax_callback($form, $form_state) {
 /**
  * Generates the CVS Ouput
  */
-function taxonomy_manager_export_csv($tree, $delimiter = ";") {
+function taxonomy_manager_export_csv($tree, $delimiter = ";", $export_with_uuid = FALSE) {
   $output = "";
   foreach ($tree as $term) {
     $array = array();
     $array[] = '"' . $term->vid . '"';
     $array[] = '"' . $term->tid . '"';
+    if ($export_with_uuid) {
+      $array[] = '"' . $term->uuid . '"';
+    }
     $array[] = '"' . $term->name . '"';
     $array[] = '"' . $term->description . '"';
     foreach ($term->parents as $parent) {
@@ -2749,7 +2815,7 @@ function taxonomy_manager_export_csv($tree, $delimiter = ";") {
  *
  * The same format can be used for importing terms (see Add button).
  */
-function taxonomy_manager_export_term_tree($tree) {
+function taxonomy_manager_export_term_tree($tree, $export_with_uuid = FALSE) {
   $output = "";
   foreach ($tree as $term) {
     // If a term already starts with dashes, we have to escape the name.
@@ -2757,7 +2823,12 @@ function taxonomy_manager_export_term_tree($tree) {
       $name = '"' . $term->name . '"';
     }
     else {
-      $name = $term->name;
+      if ($export_with_uuid) {
+        $name = $term->name . '|' . $term->uuid;
+      }
+      else {
+        $name = $term->name;
+      }
     }
     $output .= str_repeat('-', $term->depth) . $name . "\n";
   }
