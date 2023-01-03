@@ -59,22 +59,45 @@ Drupal.TaxonomyManagerTree = function(id, vid, parents) {
   $(this.div).addClass("tm-processed");
 }
 
-/**
- * adds collapsible treeview to a given list
- */
-Drupal.TaxonomyManagerTree.prototype.attachTreeview = function(ul, currentIndex) {
-  var tree = this;
-  if (currentIndex) {
-    ul = $(ul).slice(currentIndex);
-  }
-  var expandableParent = $(ul).find("div.hitArea");
-  $(expandableParent).click(function() {
-    var li = $(this).parent();
-    tree.loadChildForm(li);
-    tree.toggleTree(li);
-  });
-  $(expandableParent).parent("li.expandable, li.lastExpandable").children("ul").hide();
-}
+    /**
+     * adds collapsible treeview to a given list
+     */
+ Drupal.TaxonomyManagerTree.prototype.attachTreeview = function (ul, currentIndex) {
+        var tree = this;
+        if (currentIndex) {
+            ul = $(ul).slice(currentIndex);
+        }
+        var expandableParent = $(ul).find("div.hitArea");
+        $(expandableParent).click(function () {
+            var $this = $(this);
+            var li = $this.parent();
+            tree.loadChildForm(li);
+            // save all value of data into localstorage for html5
+            var data_tid = $(li).data('li-tid');
+            tree.toggleTree(li);
+            localStorage.setItem('li-tid-' + data_tid, $(li).is('.collapsable, .lastCollapsable') ? 'collapsable' : 'expandable');
+
+
+            $(this).toggleClass('hitArea-expandable', $(li).is('.expandable, .lastExpandable'))
+            $(this).toggleClass('hitArea-collapsable', $(li).is('.collapsable, .lastCollapsable'))
+
+});
+
+        $(expandableParent).parent("li.expandable, li.lastExpandable").each(function () {
+            var $this = $(this);
+            var data_tid = $this.data('li-tid');
+            if (localStorage.getItem('li-tid-' + data_tid) == 'collapsable') {
+
+                $("li[data-li-tid='" + data_tid +"'] >.hitArea").click();
+            }
+            else{
+                $('div.hitArea', $this).addClass('hitArea-expandable');
+                $this.children("ul").hide();
+            }
+
+        });
+
+    }
 
 /**
  * toggles a collapsible/expandable tree element by swaping classes
@@ -456,21 +479,44 @@ Drupal.attachResizeableTreeDiv = function() {
   });
 }
 
-/**
- * Adds select all / remove selection functionality.
- */
-Drupal.attachGlobalSelectAll = function() {
-  $('span.taxonomy-manager-select-helpers').once(function() {
-    var form = $(this).parents('.form-wrapper:first');
-    $(this).find('span.select-all-children').click(function() {
-      // Only select those that are visible to the end user.
-      $(form).parent().find(' :checkbox:visible').attr('checked', true);
-    });
-    $(this).find('span.deselect-all-children').click(function() {
-      $(form).parent().find(':checkbox').attr("checked", false);
-    });
-  });
-}
+    /**
+     * Adds select all / remove selection functionality.
+     */
+    Drupal.attachGlobalSelectAll = function () {
+        $('span.taxonomy-manager-select-helpers').once(function () {
+            var form = $(this).parents('.form-wrapper:first');
+            $(this).find('span.select-all-children').click(function () {
+                // Only select those that are visible to the end user.
+                $(form).parent().find(' :checkbox:visible').attr('checked', true);
+            });
+            $(this).find('span.deselect-all-children').click(function () {
+                $(form).parent().find(':checkbox').attr("checked", false);
+            });
+
+            //Remove custom key from Locastorage
+            $('.remove-all-settings', $(this)).click(function () {
+                $.each(localStorage, function (index, value) {
+                    var $key = localStorage.key(index)
+                    if ($key != undefined && $key.indexOf('li-tid-') != -1) {
+                        localStorage.removeItem($key);
+                        if (window.console) {
+                            console.log($key + ' remove');
+                        }
+                    }
+                });
+
+            });
+
+            $('.expand-all',  $(this)).click(function () {
+                $('div.hitArea-expandable').click();
+            });
+
+            $('.collapse-all',  $(this)).click(function () {
+                $('div.hitArea-collapsable').click();
+            });
+
+        });
+    }
 
 
 })(jQuery);

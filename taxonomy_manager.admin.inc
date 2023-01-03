@@ -1240,6 +1240,9 @@ function _taxonomy_manager_select_all_helpers_markup() {
   return '<span class="taxonomy-manager-select-helpers">' .
             '<span class="select-all-children" title="' . t("Select all") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
            '<span class="deselect-all-children" title="' . t("Remove selection") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
+           '<span class="remove-all-settings" title="' . t("Clear HTM5 storage") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
+           '<span class="expand-all " title="' . t("Expand all") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
+           '<span class="collapse-all " title="' . t("Collapse all") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
          '</span>';
 }
 

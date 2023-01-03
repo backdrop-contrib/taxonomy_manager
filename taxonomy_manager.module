@@ -1028,6 +1028,7 @@ function theme_taxonomy_manager_tree_elements($variables) {
   if (is_array($element)) {
     foreach (element_children($element) as $tid) {
       if (is_numeric($tid)) {
+        $element[$tid]['#attributes']['data-li-tid'] = $tid;
         $output .= '<li' . drupal_attributes($element[$tid]['#attributes']) . '>';
         if ((is_array($element[$tid]['#attributes']['class']) && in_array('has-children', $element[$tid]['#attributes']['class'])) || (isset($element[$tid]['children']) && is_array($element[$tid]['children']))) {
           $output .= '<div class="hitArea"></div>';
