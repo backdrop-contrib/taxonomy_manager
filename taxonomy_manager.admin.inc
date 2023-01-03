@@ -1252,8 +1252,23 @@ function _taxonomy_manager_select_all_helpers_markup() {
 function taxonomy_manager_load_tid_submit($form, &$form_state) {
   // Unset input, so that the term data form has fresh values.
   unset($form_state['input']);
+  $values = $form_state['values'];
   if ($form_state['values']['load-tid-refresh-tree']) {
     form_set_value(array('#parents' => array('tree-update')), array('update' => TRUE), $form_state);
+  }
+  //hack for fields module  "paragraphs" unset field which was include through hook_field_attach_form
+  if(module_exists('paragraphs')){
+      $entity = taxonomy_term_load($values['load-tid']);
+      list( , , $bundle) = entity_extract_ids('taxonomy_term', $entity);
+      foreach (field_info_instances('taxonomy_term', $bundle) as $instance) {
+          $field_name = $instance['field_name'];
+          $field_info = field_info_field($field_name);
+          if ($field_info['type'] == 'paragraphs') {
+             unset($form_state['values'][$field_name]);
+             unset($form_state['field'][$field_name]);
+          }
+      }
+
   }
   $form_state['rebuild'] = TRUE;
 }
