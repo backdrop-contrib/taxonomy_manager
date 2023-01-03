@@ -898,7 +898,8 @@ function taxonomy_manager_double_tree_settings_form(&$form, $voc) {
   );
 }
 
-function taxonomy_manager_term_data_form(&$form, &$form_state, $tid = 0, $vid1, $vid2 = 0) {
+function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vid1, $vid2 = 0) {
+  $tid = isset($tid) ? $tid : 0;
   $module_path = drupal_get_path('module', 'taxonomy_manager') . '/';
   if ($tid) {
     $term = taxonomy_term_load($tid);
