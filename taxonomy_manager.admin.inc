@@ -325,7 +325,7 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
     $tids_to_expand = $form_state['values']['double_tree_values']['right_tree_expand_terms'];
   }
   else {
-    $tids_to_expand = $tid;
+    $tids_to_expand = $tid ? [$tid] : [];
   }
 
   $form['taxonomy2']['manager']['tree'] = [
