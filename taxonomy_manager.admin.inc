@@ -184,7 +184,7 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
     $tids_to_expand = $form_state['values']['searched_terms'];
   }
   else {
-    $tids_to_expand = $tid;
+    $tids_to_expand = $tid ? [$tid] : [];
   }
 
   $form['taxonomy']['manager']['tree'] = [
