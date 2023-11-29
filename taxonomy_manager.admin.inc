@@ -2080,7 +2080,11 @@ function taxonomy_manager_term_data_form_entity_translation_submit(&$form_state,
       }
     }
     // Reset the name property to the title field value from the original value.
-    $term->name = $term->name_original = $form_state['values']['name_field_form']['name'][$source_language];
+    // Do the resetting only if the current language of the term matches the
+    // term original language.
+    if (entity_translation_get_existing_language('taxonomy_term', $term) == $term->translations->original) {
+      $term->name = $term->name_original = $form_state['values']['name_field_form']['name'][$source_language];
+    }
   }
 }
 
