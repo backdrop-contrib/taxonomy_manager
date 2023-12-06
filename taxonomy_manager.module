@@ -559,7 +559,7 @@ function _taxonomy_manager_tree_get_first_path($tid, &$tree, &$terms_to_expand) 
   $path[] = taxonomy_term_load($tid);
 
   $root_term = $path[0];
-  $root_term_index = "";
+  $root_term_index = NULL;
 
   // Build a map of the path keyed on tid - helps in avoiding duplicates
   // when merging multiple paths to the tree.
