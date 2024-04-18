@@ -2079,11 +2079,11 @@ function taxonomy_manager_term_data_form_entity_translation_submit(&$form_state,
         }
       }
     }
-    // Reset the name property to the title field value from the original value.
-    // Do the resetting only if the current language of the term matches the
-    // term original language.
-    if (entity_translation_get_existing_language('taxonomy_term', $term) == $term->translations->original) {
-      $term->name = $term->name_original = $form_state['values']['name_field_form']['name'][$source_language];
+    // Reset the name property to the title field value from the currently
+    // active language value. Only reset if there is a translation value.
+    $active_language = entity_translation_get_existing_language('taxonomy_term', $term);
+    if (!empty($form_state['values']['name_field_form']['name'][$active_language])) {
+      $term->name = $term->name_original = $form_state['values']['name_field_form']['name'][$active_language];
     }
   }
 }
