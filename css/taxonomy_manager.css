@@ -504,3 +504,19 @@ span.taxonomy-manager-select-helpers span.collapse-all:hover {
   height: 20px;
   background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAABmJLR0QA/wD/AP+gvaeTAAAAyUlEQVQ4jdWUPQoCMRBGH+7qOewtlTX4U3oePZQW4p08giDYaIpYZIJrnLBZdwv9IASGbx4zZCbwb1oBZQt/KTmq1oAFjpnQUrxWcj9UAHvAASdgKHEDjOWYmvdQ8yYLiKFz4AJM5FyBRS5Mg97lDkAHPNrAgqoaLAYG6DIXNsW36UgDHb59EydrJd+ATRQ7yz1TvG8a5JbdRZ1aTunrR9FaLoAtMJLEWBY/9Dtew59UvAEV+mBrG9UICxOQWr1GaO+fA/T8ff2mnguhTkpwbl7fAAAAAElFTkSuQmCC);
 }
+
+#edit-tm-toolbar:not(:has(~ #taxonomy-manager .term-line .form-checkbox:checked)) {
+  #edit-weight-up,
+  #edit-weight-down,
+  #edit-delete-confirm,
+  #edit-move-show {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+
+  ~ #edit-move,
+  ~ #edit-delete {
+    display: none;
+  }
+
+}
