@@ -3,15 +3,15 @@
  *   tree structure
  */
 
-(function ($) {
+(function ($, Backdrop) {
 
-  Drupal.behaviors.TaxonomyManagerTree = {
+  Backdrop.behaviors.TaxonomyManagerTree = {
     attach: function (context, settings) {
       var treeSettings = settings.taxonomytree || [];
       if (treeSettings instanceof Array) {
         for (var i = 0; i < treeSettings.length; i++) {
           if (!$('#' + treeSettings[i].id + '.tm-processed').length) {
-            new Drupal.TaxonomyManagerTree(treeSettings[i].id, treeSettings[i].vid, treeSettings[i].parents);
+            new Backdrop.TaxonomyManagerTree(treeSettings[i].id, treeSettings[i].vocabulary, treeSettings[i].parents);
           }
         }
       }
@@ -20,17 +20,15 @@
       if (throbberSettings['add']) {
         if (!$('#taxonomy-manager-toolbar-throbber.tm-processed').length) {
           $('#taxonomy-manager-toolbar-throbber').addClass('tm-processed');
-          Drupal.attachThrobber();
-          Drupal.attachResizeableTreeDiv();
-          Drupal.attachGlobalSelectAll();
+          Backdrop.attachThrobber();
+          Backdrop.attachResizeableTreeDiv();
+          Backdrop.attachGlobalSelectAll();
         }
       }
-      Drupal.attachMsgCloseLink(context);
-
     }
   }
 
-  Drupal.TaxonomyManagerTree = function (id, vid, parents) {
+  Backdrop.TaxonomyManagerTree = function (id, vocabulary, parents) {
     this.div = $("#" + id);
     this.ul = $(this.div).children();
 
@@ -40,10 +38,10 @@
     this.form_token = $(this.form).children().children(' :input[name="form_token"]').val();
     this.language = this.getLanguage();
     this.treeId = id;
-    this.vocId = vid;
+    this.vocabulary = vocabulary;
     this.formParents = parents;
-    this.childFormUrl = Drupal.settings.childForm['url'];
-    this.siblingsFormUrl = Drupal.settings.siblingsForm['url'];
+    this.childFormUrl = Backdrop.settings.childForm['url'];
+    this.siblingsFormUrl = Backdrop.settings.siblingsForm['url'];
 
     this.attachTreeview(this.ul);
     this.attachSiblingsForm(this.ul);
@@ -51,9 +49,9 @@
     this.attachLanguageSelector();
 
     //attach term data js, if enabled
-    var term_data_settings = Drupal.settings.termData || [];
+    var term_data_settings = Backdrop.settings.termData || [];
     if (term_data_settings['url']) {
-      Drupal.attachTermData(this.ul);
+      Backdrop.attachTermData(this.ul);
     }
     $(this.div).addClass("tm-processed");
   }
@@ -61,32 +59,32 @@
   /**
    * adds collapsible treeview to a given list
    */
-  Drupal.TaxonomyManagerTree.prototype.attachTreeview = function (ul, currentIndex) {
+  Backdrop.TaxonomyManagerTree.prototype.attachTreeview = function (ul, currentIndex) {
     var tree = this;
     if (currentIndex) {
       ul = $(ul).slice(currentIndex);
     }
     var expandableParent = $(ul).find("div.hitArea");
-    $(expandableParent).click(function () {
+    $(expandableParent).on('click', function () {
       var $this = $(this);
       var li = $this.parent();
       tree.loadChildForm(li);
       // save all value of data into localstorage for html5
       var data_tid = $(li).data('li-tid');
       tree.toggleTree(li);
-      localStorage.setItem('li-tid-' + data_tid, $(li).is('.collapsable, .lastCollapsable') ? 'collapsable' : 'expandable');
+      localStorage.setItem('li-tid-' + data_tid, $(li).is('.collapsible, .lastCollapsible') ? 'collapsible' : 'expandable');
 
       $(this).toggleClass('hitArea-expandable', $(li).is('.expandable, .lastExpandable'))
-      $(this).toggleClass('hitArea-collapsable', $(li).is('.collapsable, .lastCollapsable'))
+      $(this).toggleClass('hitArea-collapsible', $(li).is('.collapsible, .lastCollapsible'))
 
     });
 
     $(expandableParent).parent("li.expandable, li.lastExpandable").each(function () {
       var $this = $(this);
       var data_tid = $this.data('li-tid');
-      if (localStorage.getItem('li-tid-' + data_tid) == 'collapsable') {
+      if (localStorage.getItem('li-tid-' + data_tid) == 'collapsible') {
 
-        $("li[data-li-tid='" + data_tid + "'] >.hitArea").click();
+        $("li[data-li-tid='" + data_tid + "'] >.hitArea").trigger('click');
       }
       else {
         $('div.hitArea', $this).addClass('hitArea-expandable');
@@ -100,16 +98,16 @@
   /**
    * toggles a collapsible/expandable tree element by swaping classes
    */
-  Drupal.TaxonomyManagerTree.prototype.toggleTree = function (node) {
+  Backdrop.TaxonomyManagerTree.prototype.toggleTree = function (node) {
     $(node).children("ul").toggle();
-    this.swapClasses(node, "expandable", "collapsable");
-    this.swapClasses(node, "lastExpandable", "lastCollapsable");
+    this.swapClasses(node, "expandable", "collapsible");
+    this.swapClasses(node, "lastExpandable", "lastCollapsible");
   }
 
   /**
    * helper function for swapping two classes
    */
-  Drupal.TaxonomyManagerTree.prototype.swapClasses = function (node, c1, c2) {
+  Backdrop.TaxonomyManagerTree.prototype.swapClasses = function (node, c1, c2) {
     if ($(node).hasClass(c1)) {
       $(node).removeClass(c1).addClass(c2);
     }
@@ -119,18 +117,18 @@
   }
 
   /**
-   * loads child terms and appends html to list
-   * adds treeview, weighting etc. js to inserted child list
+   * Loads child terms and appends html to list.
+   * Adds treeview, weighting etc. js to inserted child list.
    */
-  Drupal.TaxonomyManagerTree.prototype.loadChildForm = function (li, update, callback) {
+  Backdrop.TaxonomyManagerTree.prototype.loadChildForm = function (li, update, callback) {
     var tree = this;
     if ($(li).is(".has-children") || update == true) {
       $(li).removeClass("has-children");
       if (update) {
         $(li).children("ul").remove();
       }
-      var parentId = Drupal.getTermId(li);
-      var url = tree.childFormUrl + '/' + this.treeId + '/' + this.vocId + '/' + parentId;
+      var parentId = Backdrop.getTermId(li);
+      var url = tree.childFormUrl + '/' + this.treeId + '/' + this.vocabulary + '/' + parentId;
       var param = new Object();
       param['form_build_id'] = this.form_build_id;
       param['form_id'] = this.form_id;
@@ -151,13 +149,13 @@
           tree.attachSelectAllChildren(ul);
 
           //only attach other features if enabled!
-          var weight_settings = Drupal.settings.updateWeight || [];
+          var weight_settings = Backdrop.settings.updateWeight || [];
           if (weight_settings['up']) {
-            Drupal.attachUpdateWeightTerms(li);
+            Backdrop.attachUpdateWeightTerms(li);
           }
-          var term_data_settings = Drupal.settings.termData || [];
+          var term_data_settings = Backdrop.settings.termData || [];
           if (term_data_settings['url']) {
-            Drupal.attachTermDataLinks(ul);
+            Backdrop.attachTermDataLinks(ul);
           }
           if (typeof (callback) == "function") {
             callback(li, tree);
@@ -170,9 +168,9 @@
   /**
    * function for reloading root tree elements
    */
-  Drupal.TaxonomyManagerTree.prototype.loadRootForm = function (tids) {
+  Backdrop.TaxonomyManagerTree.prototype.loadRootForm = function (tids) {
     var tree = this;
-    var url = this.childFormUrl + '/' + this.treeId + '/' + this.vocId + '/0/';
+    var url = this.childFormUrl + '/' + this.treeId + '/' + this.vocabulary + '/0/';
 
     var param = new Object();
     param['form_build_id'] = this.form_build_id;
@@ -180,8 +178,8 @@
     param['tree_id'] = this.treeId;
     param['form_parents'] = this.formParents;
     param['language'] = this.language;
-    param['terms_to_expand'] = tids; // can either be a single term id or
-                                     // concatinated ids
+    param['terms_to_expand'] = tids; // Can either be a single term id or
+                                     // concatenated ids.
 
     $.ajax({
       data: param,
@@ -194,8 +192,8 @@
         tree.attachTreeview(ul);
         tree.attachSiblingsForm(ul);
         tree.attachSelectAllChildren(ul);
-        Drupal.attachUpdateWeightTerms(ul);
-        Drupal.attachTermDataLinks(ul);
+        Backdrop.attachUpdateWeightTerms(ul);
+        Backdrop.attachTermDataLinks(ul);
 
         var lang = $('#edit-' + tree.treeId + '-language').val();
         if (lang != "" && lang != tree.langauge) {
@@ -210,7 +208,7 @@
    * through ahah adds all needed js like treeview, weightning, etc.. to new
    * added terms
    */
-  Drupal.TaxonomyManagerTree.prototype.attachSiblingsForm = function (ul) {
+  Backdrop.TaxonomyManagerTree.prototype.attachSiblingsForm = function (ul) {
     var tree = this;
     var url = this.siblingsFormUrl;
 
@@ -219,15 +217,15 @@
       list = $(ul).find(list);
     }
 
-    $(list).bind('click', function () {
-      $(this).unbind("click");
+    $(list).on('click', function () {
+      $(this).off("click");
       var li = this.parentNode;
       var all = $('li', li.parentNode);
       var currentIndex = all.index(li);
 
-      var page = Drupal.getPage(li);
-      var prev_id = Drupal.getTermId(li);
-      var parentId = Drupal.getParentId(li);
+      var page = Backdrop.getPage(li);
+      var prev_id = Backdrop.getTermId(li);
+      var parentId = Backdrop.getParentId(li);
 
       url += '/' + tree.treeId + '/' + page + '/' + prev_id + '/' + parentId;
 
@@ -250,13 +248,13 @@
           tree.attachSelectAllChildren($('li', li.parentNode), currentIndex);
 
           //only attach other features if enabled!
-          var weight_settings = Drupal.settings.updateWeight || [];
+          var weight_settings = Backdrop.settings.updateWeight || [];
           if (weight_settings['up']) {
-            Drupal.attachUpdateWeightTerms($('li', li.parentNode), currentIndex);
+            Backdrop.attachUpdateWeightTerms($('li', li.parentNode), currentIndex);
           }
-          var term_data_settings = Drupal.settings.termData || [];
+          var term_data_settings = Backdrop.settings.termData || [];
           if (term_data_settings['url']) {
-            Drupal.attachTermDataToSiblings($('li', li.parentNode), currentIndex);
+            Backdrop.attachTermDataToSiblings($('li', li.parentNode), currentIndex);
           }
 
           $(li).removeClass("last").removeClass("has-more-siblings");
@@ -271,14 +269,14 @@
   /**
    * helper function for getting out the current page
    */
-  Drupal.getPage = function (li) {
+  Backdrop.getPage = function (li) {
     return $(li).find("input:hidden[class=page]").attr("value");
   }
 
   /**
    * returns terms id of a given list element
    */
-  Drupal.getTermId = function (li) {
+  Backdrop.getTermId = function (li) {
     return $(li).children().children("input:hidden[class=term-id]").attr("value");
   }
 
@@ -286,11 +284,11 @@
    * return term id of a prent of a given list element
    * if no parent exists (root level), returns 0
    */
-  Drupal.getParentId = function (li) {
+  Backdrop.getParentId = function (li) {
     var parentId;
     try {
       var parentLi = $(li).parent("ul").parent("li");
-      parentId = Drupal.getTermId(parentLi);
+      parentId = Backdrop.getTermId(parentLi);
     }
     catch (e) {
       return 0;
@@ -301,30 +299,30 @@
   /**
    * update classes for tree view, if list elements get swaped
    */
-  Drupal.updateTree = function (upTerm, downTerm) {
+  Backdrop.updateTree = function (upTerm, downTerm) {
     if ($(upTerm).is(".last")) {
       $(upTerm).removeClass("last");
-      Drupal.updateTreeDownTerm(downTerm);
+      Backdrop.updateTreeDownTerm(downTerm);
     }
     else if ($(upTerm).is(".lastExpandable")) {
       $(upTerm).removeClass("lastExpandable").addClass("expandable");
-      Drupal.updateTreeDownTerm(downTerm);
+      Backdrop.updateTreeDownTerm(downTerm);
     }
-    else if ($(upTerm).is(".lastCollapsable")) {
-      $(upTerm).removeClass("lastCollapsable").addClass("collapsable");
-      Drupal.updateTreeDownTerm(downTerm);
+    else if ($(upTerm).is(".lastCollapsible")) {
+      $(upTerm).removeClass("lastCollapsible").addClass("collapsible");
+      Backdrop.updateTreeDownTerm(downTerm);
     }
   }
 
   /**
    * update classes for tree view for a list element moved downwards
    */
-  Drupal.updateTreeDownTerm = function (downTerm) {
+  Backdrop.updateTreeDownTerm = function (downTerm) {
     if ($(downTerm).is(".expandable")) {
       $(downTerm).removeClass("expandable").addClass("lastExpandable");
     }
-    else if ($(downTerm).is(".collapsable")) {
-      $(downTerm).removeClass("collapsable").addClass("lastCollapsable");
+    else if ($(downTerm).is(".collapsible")) {
+      $(downTerm).removeClass("collapsible").addClass("lastCollapsible");
     }
     else {
       $(downTerm).addClass("last");
@@ -334,12 +332,12 @@
   /**
    * Adds button next to parent term to select all available child checkboxes
    */
-  Drupal.TaxonomyManagerTree.prototype.attachSelectAllChildren = function (parent, currentIndex) {
+  Backdrop.TaxonomyManagerTree.prototype.attachSelectAllChildren = function (parent, currentIndex) {
     var tree = this;
     if (currentIndex) {
       parent = $(parent).slice(currentIndex);
     }
-    $(parent).find('span.select-all-children').click(function () {
+    $(parent).find('span.select-all-children').on('click', function () {
       tree.SelectAllChildrenToggle(this);
     });
   }
@@ -347,14 +345,14 @@
   /**
    * (un-)selects nested checkboxes
    */
-  Drupal.TaxonomyManagerTree.prototype.SelectAllChildrenToggle = function (span) {
+  Backdrop.TaxonomyManagerTree.prototype.SelectAllChildrenToggle = function (span) {
     var tree = this;
     if ($(span).hasClass("select-all-children")) {
       var li = $(span).parents("li:first");
       if ($(li).hasClass("has-children")) {
         this.loadChildForm(li, true, function (li, tree) {
-          tree.swapClasses(li, "expandable", "collapsable");
-          tree.swapClasses(li, "lastExpandable", "lastCollapsable");
+          tree.swapClasses(li, "expandable", "collapsible");
+          tree.swapClasses(li, "lastExpandable", "lastCollapsible");
           var this_span = $(li).find('span.select-all-children:first');
           tree.SelectAllChildrenToggle(this_span);
           return;
@@ -362,7 +360,7 @@
       }
       else {
         $(span).removeClass("select-all-children").addClass("deselect-all-children");
-        $(span).attr("title", Drupal.t("Deselect all children"));
+        $(span).attr("title", Backdrop.t("Deselect all children"));
         $(span).parents("li:first").find('ul:first').each(function () {
           var first_element = $(this).find('.term-line:first');
           $(first_element).parent().siblings("li").find('div.term-line:first :checkbox').attr('checked', true);
@@ -373,24 +371,24 @@
     else {
       $(span).removeClass("deselect-all-children").addClass("select-all-children");
       $(span).parents(".term-line").siblings("ul").find(':checkbox').attr("checked", false);
-      $(span).attr("title", Drupal.t("Select all children"));
+      $(span).attr("title", Backdrop.t("Select all children"));
     }
   }
 
   /**
    * language selector
    */
-  Drupal.TaxonomyManagerTree.prototype.attachLanguageSelector = function () {
+  Backdrop.TaxonomyManagerTree.prototype.attachLanguageSelector = function () {
     var tree = this;
     var selector = $(tree.div).parent().siblings("div.taxonomy-manager-tree-top").find("select.language-selector");
-    $(selector).not(".selector-processed").change(function () {
+    $(selector).not(".selector-processed").on('change', function () {
       tree.language = $(this).val();
       tree.loadRootForm();
     });
     $(selector).addClass("selector-processed");
 
   }
-  Drupal.TaxonomyManagerTree.prototype.getLanguage = function () {
+  Backdrop.TaxonomyManagerTree.prototype.getLanguage = function () {
     var lang = $('#edit-taxonomy-manager-top-language').val();
     if (typeof (lang) == "undefined") {
       return "";
@@ -401,7 +399,7 @@
   /**
    * return array of selected terms
    */
-  Drupal.TaxonomyManagerTree.prototype.getSelectedTerms = function () {
+  Backdrop.TaxonomyManagerTree.prototype.getSelectedTerms = function () {
     var terms = new Array();
     $(this.div).find("input[type=checkbox][checked]").each(function () {
       var term = $(this).parents("li").eq(0);
@@ -413,27 +411,16 @@
   /**
    * returns li node for a given term id, if it exists in the tree
    */
-  Drupal.TaxonomyManagerTree.prototype.getLi = function (termId) {
+  Backdrop.TaxonomyManagerTree.prototype.getLi = function (termId) {
     return $(this.div).find("input:hidden[class=term-id][value=" + termId + "]").parent().parent();
-  }
-
-  Drupal.attachMsgCloseLink = function (context) {
-    $(context).find('div.messages').once(function () {
-      $('<span class="taxonomy-manager-message-close"><a href="" title="' + Drupal.t('Close') + '">x</a></span>').appendTo(this).click(function () {
-        $(this).parent().fadeOut('fast', function () {
-          $(this).remove();
-        });
-        return false;
-      });
-    });
   }
 
   /**
    * attaches a throbber element to the taxonomy manager
    */
-  Drupal.attachThrobber = function () {
+  Backdrop.attachThrobber = function () {
     var div = $('#taxonomy-manager');
-    var throbber = $('<img src="' + Drupal.settings.taxonomy_manager['modulePath'] + 'images/ajax-loader.gif" alt="" height="25">');
+    var throbber = $('<img src="' + Backdrop.settings.taxonomy_manager['modulePath'] + 'images/ajax-loader.gif" alt="" height="25">');
     throbber.appendTo("#taxonomy-manager-toolbar-throbber").hide();
 
     throbber.ajaxStart(function () {
@@ -451,16 +438,16 @@
   /**
    * makes the div resizeable
    */
-  Drupal.attachResizeableTreeDiv = function () {
+  Backdrop.attachResizeableTreeDiv = function () {
     $('img.div-grippie').each(function () {
       var staticOffset = null;
       var div = $(this).parents("fieldset").parent();
-      $(this).mousedown(startDrag);
+      $(this).on('mousedown', startDrag);
 
       function startDrag(e) {
         staticOffset = div.width() - e.pageX;
         div.css('opacity', 0.5);
-        $(document).mousemove(performDrag).mouseup(endDrag);
+        $(document).on('mousemove', performDrag).on('mouseup', endDrag);
         return false;
       }
 
@@ -470,7 +457,7 @@
       }
 
       function endDrag(e) {
-        $(document).unbind("mousemove", performDrag).unbind("mouseup", endDrag);
+        $(document).off("mousemove", performDrag).off("mouseup", endDrag);
         div.css('opacity', 1);
       }
     });
@@ -479,19 +466,19 @@
   /**
    * Adds select all / remove selection functionality.
    */
-  Drupal.attachGlobalSelectAll = function () {
+  Backdrop.attachGlobalSelectAll = function () {
     $('span.taxonomy-manager-select-helpers').once(function () {
       var form = $(this).parents('.form-wrapper:first');
-      $(this).find('span.select-all-children').click(function () {
+      $(this).find('span.select-all-children').on('click', function () {
         // Only select those that are visible to the end user.
         $(form).parent().find(' :checkbox:visible').attr('checked', true);
       });
-      $(this).find('span.deselect-all-children').click(function () {
+      $(this).find('span.deselect-all-children').on('click', function () {
         $(form).parent().find(':checkbox').attr("checked", false);
       });
 
       //Remove custom key from Locastorage
-      $('.remove-all-settings', $(this)).click(function () {
+      $('.remove-all-settings', $(this)).on('click', function () {
         $.each(localStorage, function (index, value) {
           var $key = localStorage.key(index)
           if ($key != undefined && $key.indexOf('li-tid-') != -1) {
@@ -504,15 +491,15 @@
 
       });
 
-      $('.expand-all', $(this)).click(function () {
-        $('div.hitArea-expandable').click();
+      $('.expand-all', $(this)).on('click', function () {
+        $('div.hitArea-expandable').trigger('click');
       });
 
-      $('.collapse-all', $(this)).click(function () {
-        $('div.hitArea-collapsable').click();
+      $('.collapse-all', $(this)).on('click', function () {
+        $('div.hitArea-collapsible').trigger('click');
       });
 
     });
   }
 
-})(jQuery);
+})(jQuery, Backdrop);

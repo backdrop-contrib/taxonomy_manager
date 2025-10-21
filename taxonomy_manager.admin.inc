@@ -1,5 +1,4 @@
 <?php
-
 /**
  * @file
  * Taxonomy Manager Admin.
@@ -7,7 +6,7 @@
  * Contains all forms and saving function for the Taxonomy Manager.
  */
 
-include_once DRUPAL_ROOT . "/modules/taxonomy/taxonomy.admin.inc";
+include_once BACKDROP_ROOT . "/core/modules/taxonomy/taxonomy.admin.inc";
 
 /**
  * List of vocabularies, which link to Taxonomy Manager interface.
@@ -43,16 +42,16 @@ function taxonomy_manager_voc_list() {
 /**
  * Defines forms for taxonomy manager interface.
  *
- * @param vocabulary $voc
+ * @param TaxonomyVocabulary $voc
  * @param $tid
  *   a term id, if not 0, displays term editing from for given tid on right side
  * @param $search_string
  *   a string to filter root level terms
  */
-function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NULL) {
+function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $tid = 0, $filter = NULL) {
   // Check for confirmation forms.
   if (isset($form_state['confirm_delete'])) {
-    return taxonomy_manager_term_confirm_delete($form, $form_state, $voc->vid);
+    return taxonomy_manager_term_confirm_delete($form, $form_state, $voc->machine_name);
   }
   // By default use tid from term data form, except it is submitted from the load-tid helper and the tree needs to be refreshed.
   if (isset($form_state['values']['tid']) && !(isset($form_state['triggering_element']['#value']) && $form_state['triggering_element']['#value'] == "load term" && $form_state['values']['load-tid-refresh-tree'])) {
@@ -62,7 +61,7 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
     $tid = $form_state['values']['load-tid'];
   }
 
-  $module_path = drupal_get_path('module', 'taxonomy_manager') . '/';
+  $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
 
   $form['#attached']['css'][] = $module_path . 'css/taxonomy_manager.css';
   $form['#attached']['js'][] = $module_path . 'js/hideForm.js';
@@ -70,7 +69,7 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
   $form['#attached']['js'][] = $module_path . 'js/termData.js';
 
   $form['#attached']['js'][] = [
-    'data' => ['termData' => ['url' => url("admin/structure/taxonomy_manager/termdata/edit/" . $voc->vid)]],
+    'data' => ['termData' => ['url' => url("admin/structure/taxonomy_manager/termdata/edit/" . $voc->machine_name)]],
     'type' => 'setting',
   ];
   $form['#attached']['js'][] = [
@@ -79,7 +78,7 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
         'up' => 'edit-weight-up',
         'down' => 'edit-weight-down',
         'url' => url('admin/structure/taxonomy_manager/weight/'),
-        'disable_mouseover' => variable_get('taxonomy_manager_disable_mouseover', 0),
+        'disable_mouseover' => config_get('taxonomy_manager.settings', 'disable_mouseover'),
       ],
     ],
     'type' => 'setting',
@@ -93,7 +92,7 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
     'type' => 'setting',
   ];
 
-  drupal_set_title(t("Taxonomy Manager - %voc_name", ["%voc_name" => $voc->name]), PASS_THROUGH);
+  backdrop_set_title(t("Taxonomy Manager - %voc_name", ["%voc_name" => $voc->name]), PASS_THROUGH);
 
   $form['voc'] = ['#type' => 'value', "#value" => $voc];
 
@@ -122,7 +121,7 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
   ];
 
   taxonomy_manager_form_voc_jumper($form, $form_state);
-  if (_taxonomy_manager_voc_is_empty($voc->vid)) {
+  if (_taxonomy_manager_voc_is_empty($voc->machine_name)) {
     $text = t('No terms available');
     $form['text'] = [
       '#markup' => $text,
@@ -148,7 +147,7 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
   ];
 
   if (module_exists('i18n_taxonomy')) {
-    if (i18n_taxonomy_vocabulary_mode($voc->vid, I18N_MODE_TRANSLATE)) {
+    if (i18n_taxonomy_vocabulary_mode($voc->machine_name, I18N_MODE_TRANSLATE)) {
       if ($tid) {
         $language = _taxonomy_manager_term_get_lang($tid);
       }
@@ -189,7 +188,7 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
 
   $form['taxonomy']['manager']['tree'] = [
     '#type' => 'taxonomy_manager_tree',
-    '#vid' => $voc->vid,
+    '#vocabulary_name' => $voc->machine_name,
     '#pager' => TRUE,
     '#search_string' => ($tid) ? NULL : $filter,
     '#language' => $language ?? '',
@@ -250,7 +249,7 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
   elseif (isset($form_state['term']) && is_object($form_state['term'])) {
     $tid = $form_state['term']->tid;
   }
-  taxonomy_manager_term_data_form($form, $form_state, $tid, $voc->vid);
+  taxonomy_manager_term_data_form($form, $form_state, $tid, $voc->machine_name);
 
   return $form;
 }
@@ -261,9 +260,9 @@ function taxonomy_manager_form($form, &$form_state, $voc, $tid = 0, $filter = NU
 function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $tid = 0, $filter = NULL) {
   // Check for confirmation forms.
   if (isset($form_state['confirm_delete'])) {
-    return taxonomy_manager_term_confirm_delete($form, $form_state, $voc1->vid, $voc2->vid);
+    return taxonomy_manager_term_confirm_delete($form, $form_state, $voc1->machine_name, $voc2->machine_name);
   }
-  $module_path = drupal_get_path('module', 'taxonomy_manager') . '/';
+  $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
 
   $form = taxonomy_manager_form($form, $form_state, $voc1, $tid, $filter);
 
@@ -292,7 +291,7 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
   ];
 
   if (module_exists('i18n_taxonomy')) {
-    if (i18n_taxonomy_vocabulary_mode($voc2->vid, I18N_MODE_TRANSLATE)) {
+    if (i18n_taxonomy_vocabulary_mode($voc2->machine_name, I18N_MODE_TRANSLATE)) {
       if ($tid) {
         $language = _taxonomy_manager_term_get_lang($tid);
       }
@@ -330,7 +329,7 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
 
   $form['taxonomy2']['manager']['tree'] = [
     '#type' => 'taxonomy_manager_tree',
-    '#vid' => $voc2->vid,
+    '#vocabulary_name' => $voc2->machine_name,
     '#pager' => TRUE,
     '#search_string' => ($tid) ? NULL : $filter,
     '#language' => $language ?? '',
@@ -379,7 +378,7 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
   ];
 
   // Switch operations.
-  if ($voc1->vid != $voc2->vid) {
+  if ($voc1->machine_name != $voc2->machine_name) {
     $form['double-tree']['operations']['move_right']['#attributes']['title'] = t('Switch selected terms and its children to the right voc');
     $form['double-tree']['operations']['move_right']['#submit'] = ['taxonomy_manager_double_tree_switch_submit'];
     $form['double-tree']['operations']['move_right']['#validate'] = ['taxonomy_manager_double_tree_switch_validate'];
@@ -405,7 +404,7 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
     $form['double-tree']['operations']['copy_left']['#weight'] = 23;
 
   }
-  elseif (module_exists('i18n_taxonomy') && i18n_taxonomy_vocabulary_mode($voc2->vid, I18N_MODE_TRANSLATE)) {
+  elseif (module_exists('i18n_taxonomy') && i18n_taxonomy_vocabulary_mode($voc2->machine_name, I18N_MODE_TRANSLATE)) {
     $form['double-tree']['operations']['add_translation'] = $form['double-tree']['operations']['move_right'];
     $form['double-tree']['operations']['add_translation']['#attributes']['title'] = t('Add Translation.');
     $form['double-tree']['operations']['add_translation']['#src'] = $module_path . "images/connect.png";
@@ -420,20 +419,16 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
  * Adds a voc jumper menu, if ctools is enabled.
  */
 function taxonomy_manager_form_voc_jumper(&$form, $form_state) {
-  if (module_exists('ctools')) {
-    $options = [];
-    foreach (taxonomy_vocabulary_get_names() as $voc) {
-      $options[url('admin/structure/taxonomy_manager/voc/' . $voc->machine_name)] = $voc->name;
-    }
-    ctools_include('jump-menu');
-    $settings = [
-      'choose' => t('-- Switch vocabulary --'),
-    ];
-    $form = ctools_jump_menu($form, $form_state, $options, $settings);
-
-    // Attach the JS in case we rebuild the form.
-    $form['#attached']['js'][] = drupal_get_path('module', 'ctools') . '/js/jump-menu.js';
+  $options = [];
+  foreach (taxonomy_vocabulary_load_multiple() as $voc) {
+    $options[url('admin/structure/taxonomy_manager/voc/' . $voc->machine_name)] = $voc->name;
   }
+  $settings = [
+    'choose' => t('-- Switch vocabulary --'),
+  ];
+  // $form = ctools_jump_menu($form, $form_state, $options, $settings);
+  // Attach the JS in case we rebuild the form.
+  $form['#attached']['library'][] = ['system', 'jump-menu'];
 }
 
 /**
@@ -475,7 +470,7 @@ function taxonomy_manager_search_form(&$form, $voc) {
   $form['search']['field'] = [
     '#type' => 'textfield',
     '#title' => t('Search String'),
-    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $voc->vid,
+    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $voc->machine_name,
     // '#prefix' => '<div id="edit-find-field">',
     // '#suffix' => '</div>',
   ];
@@ -485,7 +480,7 @@ function taxonomy_manager_search_form(&$form, $voc) {
     'subtrees' => t('Search under selected terms'),
   ];
   if (module_exists('i18n_taxonomy')) {
-    if (i18n_taxonomy_vocabulary_mode($voc->vid, I18N_MODE_TRANSLATE)) {
+    if (i18n_taxonomy_vocabulary_mode($voc->machine_name, I18N_MODE_TRANSLATE)) {
       $search_options['language'] = t('Search within selected language');
     }
   }
@@ -705,7 +700,7 @@ function taxonomy_manager_term_merge_form(&$form, $voc) {
     '#title' => t('Destination term'),
     '#description' => t("Enter a unique term name or a term id with 'term-id:[tid]'"),
     '#required' => FALSE,
-    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $voc->vid,
+    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $voc->machine_name,
   ];
 
   $form['term_merge']['options'] = [
@@ -771,7 +766,7 @@ function taxonomy_manager_move_form(&$form, $voc) {
     '#title' => t('Parent term(s)'),
     '#description' => t("Enter a unique term name or a term id with 'term-id:[tid]'. Separate multiple parent terms with commas."),
     '#required' => FALSE,
-    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $voc->vid,
+    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $voc->machine_name,
   ];
 
   $options = [];
@@ -965,7 +960,7 @@ function taxonomy_manager_double_tree_settings_form(&$form, $voc) {
     '#type' => 'select',
     '#title' => t('Vocabulary for second tree'),
     '#options' => $options,
-    '#default_value' => $voc->vid,
+    '#default_value' => $voc->machine_name,
   ];
 
   $form['double-tree-settings']['submit'] = [
@@ -998,16 +993,16 @@ function taxonomy_manager_double_tree_settings_form(&$form, $voc) {
 /**
  *
  */
-function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vid1, $vid2 = 0) {
+function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vocabulary_name1, $vocabulary_name2 = 0) {
   $tid = $tid ?? 0;
-  $module_path = drupal_get_path('module', 'taxonomy_manager') . '/';
+  $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
   if ($tid) {
     $term = taxonomy_term_load($tid);
 
     // Prevent that title of the fieldset is too long.
     $title = check_plain($term->name);
-    if (drupal_strlen($title) >= 33) {
-      $title = drupal_substr($title, 0, 33) . "...";
+    if (backdrop_strlen($title) >= 33) {
+      $title = backdrop_substr($title, 0, 33) . "...";
     }
     $form['term_data'] = [
       '#type' => 'fieldset',
@@ -1038,7 +1033,7 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vid1, $vid
       '#markup' => '<br />' . l($link_img . '&nbsp;' . t('Go to the term page'), 'taxonomy/term/' . $term->tid, [
         'attributes' => [
           'rel' => 'tag',
-          'title' => strip_tags($term->description),
+          'title' => strip_tags($term->description ?? ''),
           'target' => '_blank',
         ],
         'html' => TRUE,
@@ -1046,7 +1041,7 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vid1, $vid
       '#weight' => 56,
     ];
 
-    $form['term_data']['vid'] = ['#type' => 'hidden', '#value' => $term->vid];
+    $form['term_data']['vocabulary'] = ['#type' => 'hidden', '#value' => $term->vocabulary];
     $form['term_data']['tid'] = ['#type' => 'hidden', '#value' => $tid];
 
     $form['term_data']['save'] = [
@@ -1066,7 +1061,7 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vid1, $vid
     ];
     // i18n integration.
     if (module_exists('i18n_taxonomy')) {
-      if (i18n_taxonomy_vocabulary_mode($term->vid, I18N_MODE_TRANSLATE)) {
+      if (i18n_taxonomy_vocabulary_mode($term->vocabulary, I18N_MODE_TRANSLATE)) {
         $form['term_data']['translations'] = _taxonomy_manager_form_term_data_translations($term);
         $form['term_data']['translations']['#weight'] = '50';
 
@@ -1134,7 +1129,7 @@ function _taxonomy_manager_term_data_form_filter_file_fields(&$form) {
  * @return an form array
  */
 function _taxonomy_manager_form_term_data_parents($term) {
-  $module_path = drupal_get_path('module', 'taxonomy_manager') . '/';
+  $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
 
   $form['#tree'] = TRUE;
   $form['#theme'] = 'taxonomy_manager_term_data_extra';
@@ -1142,7 +1137,7 @@ function _taxonomy_manager_form_term_data_parents($term) {
   $form['headers'][] = ['#markup' => ''];
   $form['data'] = [];
 
-  foreach (taxonomy_get_parents($term->tid) as $tid => $parent) {
+  foreach (taxonomy_term_load_parents($term->tid) as $tid => $parent) {
     $extra_info = taxonomy_manager_tree_term_extra_info($parent);
     $form['data'][$tid][] = [
       '#markup' => l($parent->name, 'admin/structure/taxonomy_manager/termdata/' . $parent->tid, [
@@ -1180,7 +1175,7 @@ function _taxonomy_manager_form_term_data_parents($term) {
   $form['op']['add'] = [
     '#type' => 'textfield',
     '#prefix' => '<div class="term-data-autocomplete">',
-    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $term->vid,
+    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $term->vocabulary,
     '#suffix' => '</div>',
     '#size' => 35,
   ];
@@ -1207,7 +1202,7 @@ function _taxonomy_manager_form_term_data_parents($term) {
  * Helper function for generating a table listing the translations.
  */
 function _taxonomy_manager_form_term_data_translations($term) {
-  $module_path = drupal_get_path('module', 'taxonomy_manager') . '/';
+  $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
   $languages = locale_language_list('name');
 
   $form['#tree'] = TRUE;
@@ -1263,7 +1258,7 @@ function _taxonomy_manager_form_term_data_translations($term) {
   $form['op']['add'] = [
     '#type' => 'textfield',
     '#prefix' => '<div class="term-data-autocomplete">',
-    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $term->vid,
+    '#autocomplete_path' => 'taxonomy_manager/autocomplete/' . $term->vocabulary,
     '#suffix' => '</div>',
     '#size' => 35,
   ];
@@ -1299,7 +1294,7 @@ function taxonomy_manager_term_data_form_entity_translation(&$form, $term) {
   if (module_exists('title') &&
     module_exists('entity_translation') &&
     entity_translation_enabled('taxonomy_term', $term) &&
-    title_field_replacement_enabled('taxonomy_term', $term->vocabulary_machine_name, 'name') &&
+    title_field_replacement_enabled('taxonomy_term', $term->vocabulary, 'name') &&
     !empty($term->name_field)) {
 
     $languages = language_list();
@@ -1437,31 +1432,31 @@ function taxonomy_manager_form_submit($form, &$form_state) {
     $language = $form_state['values']['taxonomy']['manager']['top']['language'];
   }
 
-  $terms = taxonomy_manager_autocomplete_search_terms($search_string, $voc->vid, $include_synonyms, $selected_tids, $language);
+  $terms = taxonomy_manager_autocomplete_search_terms($search_string, $voc->machine_name, $include_synonyms, $selected_tids, $language);
   if (count($terms) == 1) {
     $tid = $terms[0];
-    drupal_set_message(t("Your search string matches exactly one term"));
-    drupal_goto($url_prefix . '/' . $tid);
+    backdrop_set_message(t("Your search string matches exactly one term"));
+    backdrop_goto($url_prefix . '/' . $tid);
   }
   elseif (count($terms) > 1) {
     $matched_text_list = [];
     foreach ($terms as $matched_tid) {
       $matched_term = taxonomy_term_load($matched_tid);
       $parents = [];
-      foreach (taxonomy_get_parents($matched_tid) as $parent) {
+      foreach (taxonomy_term_load_parents($matched_tid) as $parent) {
         $parents[] = check_plain($parent->name);
       }
       $parent_text = count($parents) ? implode(' | ', $parents) . " › " : "";
       $matched_text_list[] = $parent_text . l($matched_term->name, $url_prefix . '/' . $matched_term->tid, ['attributes' => ['title' => taxonomy_manager_tree_term_extra_info($matched_term)]]) . " (" . $matched_term->tid . (!empty($matched_term->language) ? '-' . check_plain($matched_term->language) : '') . ")";
     }
     form_set_value($form, ['searched_terms' => $terms], $form_state);
-    drupal_set_message(t("Your search string matches !count terms:", ['!count' => count($terms)]) . theme('item_list', ['items' => $matched_text_list]));
+    backdrop_set_message(t("Your search string matches !count terms:", ['!count' => count($terms)]) . theme('item_list', ['items' => $matched_text_list]));
     $form_state['rebuild'] = TRUE;
   }
   else {
-    drupal_set_message(t("No match found. Filtering root level terms starting with @search_string.", ['@search_string' => $search_string]));
-    drupal_set_message(l(t("Show unfiltered tree"), $url_prefix));
-    drupal_goto($url_prefix . '/0/' . $search_string);
+    backdrop_set_message(t("No match found. Filtering root level terms starting with @search_string.", ['@search_string' => $search_string]));
+    backdrop_set_message(l(t("Show unfiltered tree"), $url_prefix));
+    backdrop_goto($url_prefix . '/0/' . $search_string);
   }
 }
 
@@ -1488,7 +1483,7 @@ function taxonomy_manager_form_add_submit($form, &$form_state) {
   $term_names_too_long = [];
   $arguments = [
     $form_state['values']['add']['mass_add'],
-    $form_state['values']['voc']->vid,
+    $form_state['values']['voc']->machine_name,
     $parents,
     $lang,
     &$term_names_too_long,
@@ -1501,13 +1496,13 @@ function taxonomy_manager_form_add_submit($form, &$form_state) {
   foreach ($new_terms as $term) {
     $term_names[] = $term->name;
   }
-  if (module_exists('i18n_taxonomy') && !empty($lang) && i18n_taxonomy_vocabulary_mode($form_state['values']['voc']->vid, I18N_MODE_TRANSLATE)) {
-    drupal_set_message(t("Saving terms to language @lang", ['@lang' => locale_language_name($form_state['values']['taxonomy']['manager']['top']['language'])]));
+  if (module_exists('i18n_taxonomy') && !empty($lang) && i18n_taxonomy_vocabulary_mode($form_state['values']['voc']->machine_name, I18N_MODE_TRANSLATE)) {
+    backdrop_set_message(t("Saving terms to language @lang", ['@lang' => locale_language_name($form_state['values']['taxonomy']['manager']['top']['language'])]));
   }
   if (count($term_names_too_long)) {
-    drupal_set_message(t("Following term names were too long and truncated to 255 characters: %names.", ['%names' => implode(', ', $term_names_too_long)]), 'warning');
+    backdrop_set_message(t("Following term names were too long and truncated to 255 characters: %names.", ['%names' => implode(', ', $term_names_too_long)]), 'warning');
   }
-  drupal_set_message(t("Terms added: %terms", ['%terms' => implode(', ', $term_names)]));
+  backdrop_set_message(t("Terms added: %terms", ['%terms' => implode(', ', $term_names)]));
 }
 
 /**
@@ -1518,9 +1513,9 @@ function taxonomy_manager_form_add_submit($form, &$form_state) {
  *   can be prefixed with a dash '-' (one dash for each level). Term names
  *   starting with a dash and should not become a child term need to be wrapped
  *   in quotes.
- * @param $vid
+ * @param $vocabulary_name
  *   The vocabulary id.
- * @param int $parents
+ * @param array|int $parents
  *   An array of parent term ids for the new inserted terms. Can be 0.
  * @param $lang
  *   The i18n language, if i18n exists.
@@ -1532,10 +1527,10 @@ function taxonomy_manager_form_add_submit($form, &$form_state) {
  *
  * @return An array of the newly inserted term objects
  */
-function taxonomy_manager_mass_add_terms($input, $vid, $parents, $lang = "", &$term_names_too_long = [], $add_with_uuid = FALSE) {
+function taxonomy_manager_mass_add_terms($input, $vocabulary_name, $parents, $lang = "", &$term_names_too_long = [], $add_with_uuid = FALSE) {
   $new_terms = [];
   $terms = explode("\n", str_replace("\r", '', $input));
-  $parents = count($parents) ? $parents : 0;
+  $parents = (!empty($parents) && is_array($parents)) ? $parents : [0];
 
   // Stores the current lineage of newly inserted terms.
   $last_parents = [];
@@ -1548,7 +1543,7 @@ function taxonomy_manager_mass_add_terms($input, $vid, $parents, $lang = "", &$t
     if (preg_match('/^(-){1,}/', $name, $matches)) {
       $depth = strlen($matches[0]);
       $name = substr($name, $depth);
-      $current_parents = isset($last_parents[$depth - 1]) ? $last_parents[$depth - 1]->tid : 0;
+      $current_parents = isset($last_parents[$depth - 1]) ? [$last_parents[$depth - 1]->tid] : [0];
     }
     // Parent term containing dashes at the beginning and is therefore wrapped
     // in double quotes.
@@ -1567,7 +1562,7 @@ function taxonomy_manager_mass_add_terms($input, $vid, $parents, $lang = "", &$t
       $name = substr($name, 0, 255);
     }
 
-    $term = new stdClass();
+    $term = entity_create('taxonomy_term', []);
     if ($add_with_uuid) {
       $term_name_with_uuid = explode('|', $name);
       if (isset($term_name_with_uuid[0])) {
@@ -1578,9 +1573,9 @@ function taxonomy_manager_mass_add_terms($input, $vid, $parents, $lang = "", &$t
       }
     }
     $term->name = $name;
-    $term->vid = $vid;
+    $term->vocabulary = $vocabulary_name;
     $term->parent = $current_parents;
-    if (module_exists('i18n_taxonomy') && !empty($lang) && i18n_taxonomy_vocabulary_mode($vid, I18N_MODE_TRANSLATE)) {
+    if (module_exists('i18n_taxonomy') && !empty($lang) && i18n_taxonomy_vocabulary_mode($vocabulary_name, I18N_MODE_TRANSLATE)) {
       $term->language = $lang;
     }
     taxonomy_term_save($term);
@@ -1619,10 +1614,10 @@ function taxonomy_manager_form_delete_submit($form, &$form_state) {
 /**
  * Form builder for the term delete form.
  */
-function taxonomy_manager_term_confirm_delete($form, &$form_state, $vid, $vid2 = NULL) {
-  $voc = taxonomy_vocabulary_load($vid);
-  if (isset($vid2)) {
-    $voc2 = taxonomy_vocabulary_load($vid2);
+function taxonomy_manager_term_confirm_delete($form, &$form_state, $vocabulary_name, $vocabulary_name2 = NULL) {
+  $voc = taxonomy_vocabulary_load($vocabulary_name);
+  if (isset($vocabulary_name2)) {
+    $voc2 = taxonomy_vocabulary_load($vocabulary_name2);
     $form['voc2'] = ['#type' => 'value', '#value' => $voc2];
     $url = 'admin/structure/taxonomy_manager/double-tree/' . $voc->machine_name . '/' . $voc2->machine_name;
   }
@@ -1683,9 +1678,9 @@ function taxonomy_manager_term_confirm_delete_submit($form, &$form_state) {
   else {
     $form_state['redirect'] = 'admin/structure/taxonomy_manager/voc/' . $form_state['values']['voc']->machine_name;
   }
-  drupal_set_message(t("Deleted terms: %deleted_term_names", ['%deleted_term_names' => check_plain(implode(', ', $deleted_term_names))]));
+  backdrop_set_message(t("Deleted terms: %deleted_term_names", ['%deleted_term_names' => check_plain(implode(', ', $deleted_term_names))]));
   if (count($remaining_child_term_names)) {
-    drupal_set_message(t("Remaining child terms with different parents: %remaining_child_term_names", ['%remaining_child_term_names' => check_plain(implode(', ', $remaining_child_term_names))]));
+    backdrop_set_message(t("Remaining child terms with different parents: %remaining_child_term_names", ['%remaining_child_term_names' => check_plain(implode(', ', $remaining_child_term_names))]));
   }
   return;
 }
@@ -1701,12 +1696,12 @@ function taxonomy_manager_form_move_validate($form, &$form_state) {
     form_set_error('move', t("Please selected terms you want to move in the hierarchy"));
     $form_state['rebuild'] = TRUE;
   }
-  elseif (_taxonomy_manager_check_duplicates($form_state['values']['voc']->vid, $form_state['values']['move']['parents'], $error_msg)) {
+  elseif (_taxonomy_manager_check_duplicates($form_state['values']['voc']->machine_name, $form_state['values']['move']['parents'], $error_msg)) {
     form_set_error('move', t("Warning: Your input matches with multiple terms, because of duplicated term names. Please enter a unique term name or the term id with 'term-id:[tid]'") . " (" . $error_msg . ").");
     $form_state['rebuild'] = TRUE;
   }
 
-  $typed_parents = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['move']['parents'], $form_state['values']['voc']->vid, FALSE);
+  $typed_parents = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['move']['parents'], $form_state['values']['voc']->machine_name, FALSE);
 
   $parents = [];
   foreach ($typed_parents as $parent_info) {
@@ -1717,7 +1712,7 @@ function taxonomy_manager_form_move_validate($form, &$form_state) {
     form_set_error('move', t('Invalid selection. The resulting hierarchy would contain circles, which is not allowed. A term cannot be a parent of itself.'));
     $form_state['rebuild'] = TRUE;
   }
-  elseif (!taxonomy_manager_check_language($form_state['values']['voc']->vid, $selected_tids, $typed_parents)) {
+  elseif (!taxonomy_manager_check_language($form_state['values']['voc']->machine_name, $selected_tids, $typed_parents)) {
     form_set_error('move', t('Terms must be of the same language'));
     $form_state['rebuild'] = TRUE;
   }
@@ -1741,7 +1736,7 @@ function taxonomy_manager_check_circular_hierarchy($tids, $new_parents_tids) {
     // Same term over more hierarchy levels.
     $all_parents = [];
     foreach ($new_parents_tids as $parent_tid) {
-      $parents = taxonomy_get_parents_all($parent_tid);
+      $parents = taxonomy_term_load_parents_all($parent_tid);
       foreach ($parents as $parent) {
         $all_parents[$parent->tid] = $parent->tid;
       }
@@ -1760,12 +1755,12 @@ function taxonomy_manager_check_circular_hierarchy($tids, $new_parents_tids) {
  *
  * Returns TRUE if operation allowed, else FALSE (different languages)
  */
-function taxonomy_manager_check_language($vid, $selected_tids, $parents) {
+function taxonomy_manager_check_language($vocabulary_name, $selected_tids, $parents) {
   if (module_exists('i18_ntaxonomy')) {
     if (count($parents) && count($selected_tids)) {
       $term = array_pop($parents);
       $lang = $term->language;
-      if (i18n_taxonomy_vocabulary_mode($voc->vid, I18N_MODE_TRANSLATE)) {
+      if (i18n_taxonomy_vocabulary_mode($voc->machine_name, I18N_MODE_TRANSLATE)) {
         foreach ($parents as $parent) {
           if (_taxonomy_manager_term_get_lang($parent['tid']) != $lang) {
             return FALSE;
@@ -1789,7 +1784,7 @@ function taxonomy_manager_form_move_submit($form, $form_state) {
   $selected_tids = [];
   $selected_tids = $form_state['values']['taxonomy']['manager']['tree']['selected_terms'];
   $lang = $form_state['values']['taxonomy']['manager']['top']['language'] ?? NULL;
-  $typed_parents = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['move']['parents'], $form_state['values']['voc']->vid, TRUE, $lang);
+  $typed_parents = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['move']['parents'], $form_state['values']['voc']->machine_name, TRUE, $lang);
 
   $parents = [];
   foreach ($typed_parents as $parent_info) {
@@ -1807,7 +1802,7 @@ function taxonomy_manager_form_move_submit($form, $form_state) {
     // ++ parent count for hierarchy update (-> multi hierarchy)
     $parents[] = 1;
   }
-  taxonomy_manager_update_voc($form_state['values']['voc']->vid, $parents);
+  taxonomy_manager_update_voc($form_state['values']['voc']->machine_name, $parents);
 
   $term_names_array = [];
   foreach ($selected_tids as $selected_tid) {
@@ -1822,7 +1817,7 @@ function taxonomy_manager_form_move_submit($form, $form_state) {
   else {
     $parent_names = $form_state['values']['move']['parents'];
   }
-  drupal_set_message(t("Terms %term_names moved to %parent_names", [
+  backdrop_set_message(t("Terms %term_names moved to %parent_names", [
     '%term_names' => $term_names,
     '%parent_names' => $parent_names,
   ]));
@@ -1839,7 +1834,7 @@ function taxonomy_manager_form_term_merge_validate($form, &$form_state) {
   preg_match_all($regexp, $form_state['values']['term_merge']['dest_term'], $matches);
   $dest_terms = $matches[1];
   $error_msg = "";
-  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['term_merge']['dest_term'], $form_state['values']['voc']->vid, FALSE);
+  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['term_merge']['dest_term'], $form_state['values']['voc']->machine_name, FALSE);
 
   if (!is_array($dest_terms) || count($dest_terms) == 0 || empty($dest_terms[0])) {
     form_set_error('term_merge][dest_term', t('Please enter a name into "Destination term"'));
@@ -1854,7 +1849,7 @@ function taxonomy_manager_form_term_merge_validate($form, &$form_state) {
     form_set_error('term_merge', t("Please select terms you want to merge"));
     $form_state['rebuild'] = TRUE;
   }
-  elseif (_taxonomy_manager_check_duplicates($form_state['values']['voc']->vid, $form_state['values']['term_merge']['dest_term'], $error_msg)) {
+  elseif (_taxonomy_manager_check_duplicates($form_state['values']['voc']->machine_name, $form_state['values']['term_merge']['dest_term'], $error_msg)) {
     form_set_error('term_merge', t("Warning: Your input matches with multiple terms, because of duplicated term names. Please enter a unique term name or the term id with 'term-id:[tid]'") . " (" . $error_msg . ").");
     $form_state['rebuild'] = TRUE;
   }
@@ -1866,7 +1861,7 @@ function taxonomy_manager_form_term_merge_validate($form, &$form_state) {
 function taxonomy_manager_form_term_merge_submit($form, $form_state) {
   $selected_tids = [];
   $selected_tids = $form_state['values']['taxonomy']['manager']['tree']['selected_terms'];
-  $dest_term_ids = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['term_merge']['dest_term'], $form_state['values']['voc']->vid, TRUE);
+  $dest_term_ids = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['term_merge']['dest_term'], $form_state['values']['voc']->machine_name, TRUE);
   $dest_term_id = array_shift($dest_term_ids);
   $dest_term = taxonomy_term_load($dest_term_id['tid']);
 
@@ -1878,25 +1873,25 @@ function taxonomy_manager_form_term_merge_submit($form, $form_state) {
   $term_names = implode(', ', $term_names_array);
   if (module_exists('term_merge')) {
     term_merge($selected_tids, $dest_term->tid, $form_state['values']['term_merge']['options']['keep_merged']);
-    drupal_set_message(t("Terms %term_names merged into %dest_term", [
+    backdrop_set_message(t("Terms %term_names merged into %dest_term", [
       '%term_names' => $term_names,
       '%dest_term' => $dest_term->name,
     ]));
   }
   else {
-    drupal_set_message(t('Term merge module not found'));
+    backdrop_set_message(t('Term merge module not found'));
   }
 }
 
 /**
  * Returns TRUE if term with same name exists more often.
  */
-function _taxonomy_manager_check_duplicates($vid, $autocomplete_value, &$msg) {
+function _taxonomy_manager_check_duplicates($vocabulary_name, $autocomplete_value, &$msg) {
   $regexp = '%(?:^|,\ *)("(?>[^"]*)(?>""[^"]* )*"|(?: [^",]*))%x';
   preg_match_all($regexp, $autocomplete_value, $matches);
   foreach ($matches[1] as $match) {
     $terms = [];
-    $terms = taxonomy_manager_autocomplete_tags_get_tids($match, $vid, FALSE);
+    $terms = taxonomy_manager_autocomplete_tags_get_tids($match, $vocabulary_name, FALSE);
     if (count($terms) > 1) {
       $tids = [];
       foreach ($terms as $t) {
@@ -1914,27 +1909,29 @@ function _taxonomy_manager_check_duplicates($vid, $autocomplete_value, &$msg) {
  *
  */
 function taxonomy_manager_form_double_tree_submit($form, &$form_state) {
-  drupal_goto('admin/structure/taxonomy_manager/double-tree/' . $form_state['values']['voc']->machine_name . '/' . $form_state['values']['double-tree-settings']['voc2_machine_name']);
+  backdrop_goto('admin/structure/taxonomy_manager/double-tree/' . $form_state['values']['voc']->machine_name . '/' . $form_state['values']['double-tree-settings']['voc2_machine_name']);
 }
 
 /**
  *
  */
 function taxonomy_manager_form_double_tree_disable_submit($form, &$form_state) {
-  drupal_goto('admin/structure/taxonomy_manager/voc/' . $form_state['values']['voc']->machine_name);
+  backdrop_goto('admin/structure/taxonomy_manager/voc/' . $form_state['values']['voc']->machine_name);
 }
 
 /**
  * Defines a settings form.
  */
 function taxonomy_manager_settings($form) {
-  $form['taxonomy_manager_disable_mouseover'] = [
+  $form = [];
+  $form['#config'] = 'taxonomy_manager.settings';
+  $form['disable_mouseover'] = [
     '#type' => 'checkbox',
     '#title' => t('Disable mouse-over effect for terms (weights and direct link)'),
-    '#default_value' => variable_get('taxonomy_manager_disable_mouseover', 0),
-    '#description' => t('Disabeling this feature speeds up the Taxonomy Manager'),
+    '#default_value' => config_get('taxonomy_manager.settings', 'disable_mouseover'),
+    '#description' => t('Disabling this feature can speed up the Taxonomy Manager.'),
   ];
-  $form['taxonomy_manager_pager_tree_page_size'] = [
+  $form['pager_tree_page_size'] = [
     '#type' => 'select',
     '#title' => t('Pager count'),
     '#options' => [
@@ -1953,7 +1950,7 @@ function taxonomy_manager_settings($form) {
       5000 => 5000,
       10000 => 10000,
     ],
-    '#default_value' => variable_get('taxonomy_manager_pager_tree_page_size', TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT),
+    '#default_value' => config_get('taxonomy_manager.settings', 'pager_tree_page_size'),
     '#description' => t('Select how many terms should be listed on one page. Huge page counts can slow down the Taxonomy Manager'),
   ];
   return system_settings_form($form);
@@ -1964,15 +1961,15 @@ function taxonomy_manager_settings($form) {
  */
 function taxonomy_manager_term_data_form_ajax_callback($form, $form_state) {
   $commands = [];
-  $commands[] = ajax_command_insert(NULL, drupal_render($form['term_data']));
+  $commands[] = ajax_command_insert(NULL, backdrop_render($form['term_data']));
   $commands[] = ajax_command_after('#term-data-close', theme('status_messages'));
 
   // Update tree if necessary.
   if (isset($form_state['values']['tree-update'])) {
     if (isset($form_state['values']['tree-update']['update']) && $form_state['values']['tree-update']['update']) {
-      $commands[] = ajax_command_insert('#taxonomy-manager .form-item-taxonomy-manager-tree', drupal_render($form['taxonomy']['manager']['tree']));
+      $commands[] = ajax_command_insert('#taxonomy-manager .form-item-taxonomy-manager-tree', backdrop_render($form['taxonomy']['manager']['tree']));
       if (isset($form['taxonomy2'])) {
-        $commands[] = ajax_command_insert('#taxonomy-manager .form-item-taxonomy2-manager-tree', drupal_render($form['taxonomy2']['manager']['tree']));
+        $commands[] = ajax_command_insert('#taxonomy-manager .form-item-taxonomy2-manager-tree', backdrop_render($form['taxonomy2']['manager']['tree']));
       }
     }
     elseif (isset($form_state['values']['tree-update']['update-name'])) {
@@ -2011,7 +2008,7 @@ function taxonomy_manager_term_data_form_submit($form, &$form_state) {
   }
 
   taxonomy_term_save($term);
-  drupal_set_message(t('Updated term data'));
+  backdrop_set_message(t('Updated term data'));
   $form_state['rebuild'] = TRUE;
 }
 
@@ -2020,7 +2017,7 @@ function taxonomy_manager_term_data_form_submit($form, &$form_state) {
  */
 function taxonomy_manager_term_data_form_entity_translation_submit(&$form_state, &$term) {
   if (module_exists('entity_translation') && module_exists('title') &&
-    title_field_replacement_enabled('taxonomy_term', $term->vocabulary_machine_name, 'name') &&
+    title_field_replacement_enabled('taxonomy_term', $term->vocabulary, 'name') &&
     !empty($form_state['values']['name_field_form'])) {
 
     unset($term->name_field_form);
@@ -2050,7 +2047,7 @@ function taxonomy_manager_term_data_form_entity_translation_submit(&$form_state,
         // Pathauto handling - update aliases for each language, except the
         // source language - this happens automatically.
         if ($source_language != $language && $form_state['values']['name_field_form']['pathauto']) {
-          require_once drupal_get_path('module', 'pathauto') . '/pathauto.inc';
+          require_once backdrop_get_path('module', 'pathauto') . '/pathauto.inc';
 
           $source_url = 'taxonomy/term/' . $term->tid;
           $pathauto_options = [
@@ -2096,17 +2093,17 @@ function taxonomy_manager_term_data_form_validate_parents_add($form, &$form_stat
   $term = taxonomy_term_load($term_data['tid']);
 
   $parent_names = $term_data['parents']['op']['add'];
-  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($parent_names, $term->vid, FALSE);
+  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($parent_names, $term->vocabulary, FALSE);
 
   $error_msg = "";
 
   if ($parent_names == "") {
     form_set_error('parents][op][add', t("Parent field is required."));
   }
-  elseif (_taxonomy_manager_check_duplicates($term->vid, $parent_names, $error_msg)) {
+  elseif (_taxonomy_manager_check_duplicates($term->vocabulary, $parent_names, $error_msg)) {
     form_set_error('parents][op][add', t("Warning: Your input matches with multiple terms, because of duplicated term names. Please enter a unique term name or the term id with 'term-id:[tid]' (!error_msg)", ['!error_msg' => $error_msg]));
   }
-  elseif (!taxonomy_manager_check_language($term->vid, [$term->tid], $typed_terms)) {
+  elseif (!taxonomy_manager_check_language($term->vocabulary, [$term->tid], $typed_terms)) {
     form_set_error('parents][op][add', t("Terms must be of the same language."));
   }
   else {
@@ -2131,7 +2128,7 @@ function taxonomy_manager_term_data_form_submit_parents_add($form, &$form_state)
   $parent_names = $term_data['parents']['op']['add'];
 
   // Insert terms.
-  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($parent_names, $term->vid, TRUE);
+  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($parent_names, $term->vocabulary, TRUE);
   foreach ($typed_terms as $parent_info) {
     $new_tid = $parent_info['tid'];
   }
@@ -2142,7 +2139,7 @@ function taxonomy_manager_term_data_form_submit_parents_add($form, &$form_state)
 
   // Get the current parents first.
   $flag = FALSE;
-  $current_parents = taxonomy_get_parents($term->tid);
+  $current_parents = taxonomy_term_load_parents($term->tid);
   foreach ($current_parents as $key => $value) {
     $term->parent[] = $key;
     if ($key == $new_tid) {
@@ -2166,8 +2163,8 @@ function taxonomy_manager_term_data_form_submit_parents_add($form, &$form_state)
     // Executes hooks and clears caches.
     taxonomy_term_save($term);
     // Update hierarchy settings, if necessary.
-    taxonomy_manager_update_voc($term->vid, taxonomy_get_parents($term->tid));
-    drupal_set_message(t('Updated hierarchy'));
+    taxonomy_manager_update_voc($term->vocabulary, taxonomy_term_load_parents($term->tid));
+    backdrop_set_message(t('Updated hierarchy'));
     $form_state['rebuild'] = TRUE;
     form_set_value(['#parents' => ['tree-update']], ['update' => TRUE], $form_state);
   }
@@ -2196,7 +2193,7 @@ function taxonomy_manager_term_data_form_submit_parents_remove($form, &$form_sta
   $term = taxonomy_term_load($form_state['values']['tid']);
 
   $parent = $form_state['values']['remove_parent_tid'];
-  $parents = taxonomy_get_parents($term->tid);
+  $parents = taxonomy_term_load_parents($term->tid);
 
   if (!isset($term->parent)) {
     $term->parent = [];
@@ -2211,7 +2208,7 @@ function taxonomy_manager_term_data_form_submit_parents_remove($form, &$form_sta
 
   // Executes hooks and clears caches.
   taxonomy_term_save($term);
-  drupal_set_message(t("Removed parent"));
+  backdrop_set_message(t("Removed parent"));
   $form_state['rebuild'] = TRUE;
   form_set_value(['#parents' => ['tree-update']], ['update' => TRUE], $form_state);
 }
@@ -2225,7 +2222,7 @@ function taxonomy_manager_term_data_form_validate_translation_add($form, &$form_
   $input = $term_data['translations']['op']['add'];
   $language = $term_data['translations']['op']['language'];
 
-  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($term_data['translations']['op']['add'], $term1->vid, FALSE, $language);
+  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($term_data['translations']['op']['add'], $term1->vocabulary, FALSE, $language);
   if (empty($input) || count($typed_terms) > 1) {
     form_set_error('translations][op][add', t("Please input one term with an appropriate language."));
   }
@@ -2252,14 +2249,14 @@ function taxonomy_manager_term_data_form_validate_translation_add($form, &$form_
 function taxonomy_manager_term_data_form_submit_translation_add($form, &$form_state) {
   $term_data = $form_state['values'];
   $term1 = taxonomy_term_load($term_data['tid']);
-  $voc = taxonomy_vocabulary_load($term1->vid);
+  $voc = taxonomy_vocabulary_load($term1->vocabulary);
 
-  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($term_data['translations']['op']['add'], $term1->vid, TRUE, $term_data['translations']['op']['language']);
+  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($term_data['translations']['op']['add'], $term1->vocabulary, TRUE, $term_data['translations']['op']['language']);
   $entry = array_shift($typed_terms);
   $term2 = taxonomy_term_load($entry['tid']);
 
   taxonomy_manager_add_translation($term1, $term2, $voc);
-  drupal_set_message(t('The translation has been added'));
+  backdrop_set_message(t('The translation has been added'));
   $form_state['rebuild'] = TRUE;
   form_set_value(['#parents' => []], ['update' => TRUE], $form_state);
 }
@@ -2288,7 +2285,7 @@ function taxonomy_manager_term_data_form_submit_translation_remove($form, &$form
   $translation_set->remove_language($term_to_remove->language)
     ->update_delete();
 
-  drupal_set_message(t("Removed term from translation."));
+  backdrop_set_message(t("Removed term from translation."));
   $form_state['rebuild'] = TRUE;
   form_set_value(['#parents' => []], ['update' => TRUE], $form_state);
 }
@@ -2300,10 +2297,10 @@ function taxonomy_manager_double_tree_ajax_callback($form, $form_state) {
   $commands = [];
   $commands[] = ajax_command_prepend(NULL, theme('status_messages'));
   if ($form_state['values']['double_tree_values']['update_tree_left']) {
-    $commands[] = ajax_command_insert('#taxonomy-manager .form-item-taxonomy-manager-tree', drupal_render($form['taxonomy']['manager']['tree']));
+    $commands[] = ajax_command_insert('#taxonomy-manager .form-item-taxonomy-manager-tree', backdrop_render($form['taxonomy']['manager']['tree']));
   }
   if ($form_state['values']['double_tree_values']['update_tree_right']) {
-    $commands[] = ajax_command_insert('#taxonomy-manager .form-item-taxonomy2-manager-tree', drupal_render($form['taxonomy2']['manager']['tree']));
+    $commands[] = ajax_command_insert('#taxonomy-manager .form-item-taxonomy2-manager-tree', backdrop_render($form['taxonomy2']['manager']['tree']));
   }
   return ['#type' => 'ajax', '#commands' => $commands];
 }
@@ -2346,7 +2343,7 @@ function taxonomy_manager_double_tree_move_validate($form, &$form_state) {
     foreach ($values['selected_parents'] as $parent) {
       $p_array[$parent]['tid'] = $parent;
     }
-    if (!taxonomy_manager_check_language($form_state['values']['voc']->vid, $values['selected_terms'], $p_array)) {
+    if (!taxonomy_manager_check_language($form_state['values']['voc']->machine_name, $values['selected_terms'], $p_array)) {
       form_set_error('', t("Terms must be of the same language."));
     }
     elseif (!taxonomy_manager_check_circular_hierarchy($values['selected_terms'], $values['selected_parents'])) {
@@ -2371,7 +2368,7 @@ function taxonomy_manager_double_tree_move_submit($form, &$form_state) {
     $selected_terms_names[] = $selected_term->name;
 
     // Reset all parents, except the direct parent in the tree.
-    $term_parents = taxonomy_get_parents($tid);
+    $term_parents = taxonomy_term_load_parents($tid);
     $term_parents_array = [];
     $direct_parent = $selected_terms_direct_parents[$tid] ?? 0;
     foreach ($term_parents as $term_parent) {
@@ -2391,16 +2388,16 @@ function taxonomy_manager_double_tree_move_submit($form, &$form_state) {
       $term_parents_array[0] = 0;
     }
     taxonomy_manager_move($term_parents_array, [$tid], ['keep_old_parents' => FALSE]);
-    taxonomy_manager_update_voc($form_state['values']['voc']->vid, $term_parents_array);
+    taxonomy_manager_update_voc($form_state['values']['voc']->machine_name, $term_parents_array);
   }
 
   $term_names = implode(', ', $selected_terms_names);
 
   if (count($selected_parents) == 0) {
-    drupal_set_message(t("Removed current parent form terms %terms.", ['%terms' => $term_names]));
+    backdrop_set_message(t("Removed current parent form terms %terms.", ['%terms' => $term_names]));
   }
   else {
-    drupal_set_message(t("Terms %terms moved to parents %parents.", [
+    backdrop_set_message(t("Terms %terms moved to parents %parents.", [
       '%terms' => $term_names,
       '%parents' => implode(', ', $selected_parent_names),
     ]));
@@ -2421,8 +2418,8 @@ function taxonomy_manager_double_tree_switch_validate($form, &$form_state) {
       'selected_terms' => $form_state['values']['taxonomy']['manager']['tree']['selected_terms'],
       'left_tree_expand_terms' => $form_state['values']['taxonomy']['manager']['tree']['selected_terms_direct_parents'],
       'right_tree_expand_terms' => $form_state['values']['taxonomy']['manager']['tree']['selected_terms'],
-      'voc1' => $form_state['values']['voc']->vid,
-      'voc2' => $form_state['values']['voc2']->vid,
+      'voc1' => $form_state['values']['voc']->machine_name,
+      'voc2' => $form_state['values']['voc2']->machine_name,
     ];
   }
   else {
@@ -2432,8 +2429,8 @@ function taxonomy_manager_double_tree_switch_validate($form, &$form_state) {
       'selected_terms' => $form_state['values']['taxonomy2']['manager']['tree']['selected_terms'],
       'left_tree_expand_terms' => $form_state['values']['taxonomy2']['manager']['tree']['selected_terms'],
       'right_tree_expand_terms' => $form_state['values']['taxonomy2']['manager']['tree']['selected_terms_direct_parents'],
-      'voc1' => $form_state['values']['voc2']->vid,
-      'voc2' => $form_state['values']['voc']->vid,
+      'voc1' => $form_state['values']['voc2']->machine_name,
+      'voc2' => $form_state['values']['voc']->machine_name,
     ];
   }
   $values['update_tree_right'] = TRUE;
@@ -2471,7 +2468,7 @@ function taxonomy_manager_double_tree_copy_submit($form, &$form_state) {
   $voc1 = taxonomy_vocabulary_load($voc1);
   $voc2 = taxonomy_vocabulary_load($voc2);
 
-  $new_tids = taxonomy_manager_copy($selected_terms, $voc1->vid, $voc2->vid, $selected_parents);
+  $new_tids = taxonomy_manager_copy($selected_terms, $voc1->machine_name, $voc2->machine_name, $selected_parents);
   if (count($new_tids)) {
     $new_tid = array_pop($new_tids);
     $form_state['values']['double_tree_values']['left_tree_expand_terms'] = [$new_tid];
@@ -2493,13 +2490,13 @@ function taxonomy_manager_double_tree_copy_submit($form, &$form_state) {
   }
   $term_names = implode(', ', $selected_terms_names);
   if (count($selected_parents) == 0) {
-    drupal_set_message(t("Copied %terms to vocabulary %voc.", [
+    backdrop_set_message(t("Copied %terms to vocabulary %voc.", [
       '%terms' => $term_names,
       '%voc' => $voc2->name,
     ]));
   }
   else {
-    drupal_set_message(t("Copied %terms to vocabulary %voc under parents %parents.", [
+    backdrop_set_message(t("Copied %terms to vocabulary %voc under parents %parents.", [
       '%terms' => $term_names,
       '%voc' => $voc2->name,
       '%parents' => implode(', ', $selected_parent_names),
@@ -2521,7 +2518,7 @@ function taxonomy_manager_double_tree_switch_submit($form, &$form_state) {
   $voc1 = taxonomy_vocabulary_load($voc1);
   $voc2 = taxonomy_vocabulary_load($voc2);
 
-  taxonomy_manager_switch($selected_terms, $voc1->vid, $voc2->vid, $selected_parents);
+  taxonomy_manager_switch($selected_terms, $voc1->machine_name, $voc2->machine_name, $selected_parents);
 
   $selected_terms_names = [];
   foreach ($selected_terms as $tid) {
@@ -2538,13 +2535,13 @@ function taxonomy_manager_double_tree_switch_submit($form, &$form_state) {
   }
   $term_names = implode(', ', $selected_terms_names);
   if (count($selected_parents) == 0) {
-    drupal_set_message(t("Terms %terms moved to vocabulary %voc.", [
+    backdrop_set_message(t("Terms %terms moved to vocabulary %voc.", [
       '%terms' => $term_names,
       '%voc' => $voc2->name,
     ]));
   }
   else {
-    drupal_set_message(t("Terms %terms moved to vocabulary %voc under parents %parents.", [
+    backdrop_set_message(t("Terms %terms moved to vocabulary %voc under parents %parents.", [
       '%terms' => $term_names,
       '%voc' => $voc2->name,
       '%parents' => implode(', ', $selected_parent_names),
@@ -2572,7 +2569,7 @@ function taxonomy_manager_double_tree_add_translation_validate($form, &$form_sta
   $term2 = taxonomy_term_load(array_shift($form_state['values']['taxonomy2']['manager']['tree']['selected_terms']));
   $voc = $form_state['values']['voc'];
 
-  if (!i18n_taxonomy_vocabulary_mode($voc->vid, I18N_MODE_TRANSLATE)) {
+  if (!i18n_taxonomy_vocabulary_mode($voc->machine_name, I18N_MODE_TRANSLATE)) {
     form_set_error('', t('This is not a multilingual vocabulary.'));
     return;
   }
@@ -2603,7 +2600,7 @@ function taxonomy_manager_double_tree_add_translation_submit($form, &$form_state
   $voc = $form_state['values']['double_tree_values']['voc'];
 
   taxonomy_manager_add_translation($term1, $term2, $voc);
-  drupal_set_message(t("Translation for %term2 - %term1 added.", [
+  backdrop_set_message(t("Translation for %term2 - %term1 added.", [
     '%term2' => $term2->name,
     '%term1' => $term1->name,
   ]));
@@ -2637,7 +2634,7 @@ function taxonomy_manager_copy($tids, $from_voc, $to_voc, $selected_parents) {
     $new_term = clone $term;
     unset($new_term->tid);
     $new_term->parent = count($selected_parents) ? $selected_parents : 0;
-    $new_term->vid = $to_voc;
+    $new_term->vocabulary = $to_voc;
 
     // UUID integration: unset uuid on copy.
     if (isset($new_term->uuid)) {
@@ -2668,7 +2665,7 @@ function taxonomy_manager_switch($tids, $from_voc, $to_voc, $parents = []) {
     $terms_to_switch[] = $tid;
 
     db_update('taxonomy_term_data')
-      ->fields(['vid' => $to_voc])
+      ->fields(['vocabulary' => $to_voc])
       ->condition('tid', $terms_to_switch, 'IN')
       ->execute();
 
@@ -2676,9 +2673,9 @@ function taxonomy_manager_switch($tids, $from_voc, $to_voc, $parents = []) {
 
     // Delete references to parents from the old voc.
     foreach ($children as $child) {
-      $term_parents = taxonomy_get_parents($child->tid);
+      $term_parents = taxonomy_term_load_parents($child->tid);
       foreach ($term_parents as $term_parent) {
-        if ($term_parent->vid != $to_voc) {
+        if ($term_parent->vocabulary != $to_voc) {
           db_delete('taxonomy_term_hierarchy')
             ->condition('tid', $child->tid)
             ->condition('parent', $term_parent->tid)
@@ -2699,15 +2696,16 @@ function taxonomy_manager_switch($tids, $from_voc, $to_voc, $parents = []) {
 }
 
 /**
- * Checks if voc has terms.
+ * Checks if Vocabulary has terms.
  *
- * @param $vid
- *   voc id
+ * @param string $vocabulary_name
+ *   Vocabulary machine name.
  *
- * @return true, if terms already exists, else false
+ * @return bool
+ *   If terms already exists, else false
  */
-function _taxonomy_manager_voc_is_empty($vid) {
-  $has_rows = (bool) db_query_range("SELECT 1 FROM {taxonomy_term_data} t INNER JOIN {taxonomy_term_hierarchy} h ON t.tid = h.tid WHERE vid = :vid AND h.parent = 0", 0, 1, [':vid' => $vid])->fetchField();
+function _taxonomy_manager_voc_is_empty($vocabulary_name) {
+  $has_rows = (bool) db_query_range("SELECT 1 FROM {taxonomy_term_data} t INNER JOIN {taxonomy_term_hierarchy} h ON t.tid = h.tid WHERE vocabulary = :vocabulary_name AND h.parent = 0", 0, 1, [':vocabulary_name' => $vocabulary_name])->fetchField();
   return !$has_rows;
 }
 
@@ -2735,7 +2733,7 @@ function taxonomy_manager_delete_terms($tids, $options = []) {
     foreach ($tids as $tid) {
       if ($children = taxonomy_get_children($tid)) {
         foreach ($children as $child) {
-          $parents = taxonomy_get_parents($child->tid);
+          $parents = taxonomy_term_load_parents($child->tid);
           if ($options['delete_orphans']) {
             if (count($parents) == 1) {
               $orphans[$child->tid] = $child->tid;
@@ -2841,18 +2839,18 @@ function taxonomy_manager_move($parents, $children, $options = []) {
  * the input gets parsed for term names, optional a term id can be directly
  * passed with prefixing the input with 'term-id:'
  *
- * @param $typed_input
- *   input string of form field
- * @param $vid
- *   vocabulary id
- * @param $insert_new
- *   TRUE if non-existing terms should be inserted
- * @param $lang
- *   define the language (optional)
+ * @param string $typed_input
+ *   Input string of form field.
+ * @param string $vocabulary_name
+ *   Vocabulary machine name.
+ * @param bool $insert_new
+ *   TRUE if non-existing terms should be inserted.
+ * @param ?string $lang
+ *   Define the language (optional)
  *
  * @return array of term ids
  */
-function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vid, $insert_new = TRUE, $lang = NULL) {
+function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vocabulary_name, $insert_new = TRUE, $lang = NULL) {
   $tids = [];
 
   $regexp = '%(?:^|,\ *)("(?>[^"]*)(?>""[^"]* )*"|(?: [^",]*))%x';
@@ -2866,16 +2864,16 @@ function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vid, $insert
       if (substr($typed_term, 0, 8) == "term-id:") {
         $id = substr($typed_term, 8);
         $term = taxonomy_term_load($id);
-        if ($term->vid == $vid) {
+        if ($term->vocabulary == $vocabulary_name) {
           $tids[$term->tid]['tid'] = $term->tid;
         }
       }
       else {
-        $possibilities = taxonomy_get_term_by_name($typed_term);
+        $possibilities = taxonomy_term_load_multiple_by_name($typed_term);
         // Tid match if any.
         $typed_term_tid = NULL;
         foreach ($possibilities as $possibility) {
-          if ($possibility->vid == $vid && !($lang && $lang != $possibility->language)) {
+          if ($possibility->vocabulary == $vocabulary_name && !($lang && $lang != $possibility->language)) {
             $typed_term_tid = $possibility->tid;
             $tids[$typed_term_tid]['tid'] = $typed_term_tid;
           }
@@ -2886,11 +2884,11 @@ function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vid, $insert
           if (strlen($typed_term) > 255) {
             $typed_term = substr($typed_term, 0, 255);
           }
-          $edit = new stdClass();
+          $edit = entity_create('taxonomy_term', []);
           $edit->name = $typed_term;
-          $edit->vid = $vid;
+          $edit->vocabulary = $vocabulary_name;
 
-          if (module_exists('i18n_taxonomy') && $lang != "" && i18n_taxonomy_vocabulary_mode($vid, I18N_MODE_TRANSLATE)) {
+          if (module_exists('i18n_taxonomy') && $lang != "" && i18n_taxonomy_vocabulary_mode($vocabulary_name, I18N_MODE_TRANSLATE)) {
             $edit->language = $lang;
           }
           $status = taxonomy_term_save($edit);
@@ -2909,17 +2907,21 @@ function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vid, $insert
  * Similar to taxonomy_manager_autocomplete_tags_get_tids, but used for
  * searching terms takes synonyms and selected subtrees into account
  *
- * @param $typed_input
- *   input string of form field
- * @param $vid
- *   vocabulary id
- *   @param $include_synonyms TRUE if search should include synonyms
- * @param $parents
- *   array of parents
+ * @param string $typed_input
+ *   Input string of form field.
+ * @param string $vocabulary_name
+ *   Vocabulary machine name.
+ * @param bool $include_synonyms
+ *   TRUE if search should include synonyms.
+ * @param array $parents
+ *   Array of parents.
+ * @param ?string $language
+ *   Define the language (optional).
  *
- * @return array of term ids
+ * @return array
+ *   Array of term ids.
  */
-function taxonomy_manager_autocomplete_search_terms($typed_input, $vid, $include_synonyms = FALSE, $parents = [], $language = NULL) {
+function taxonomy_manager_autocomplete_search_terms(string $typed_input, string $vocabulary_name, bool $include_synonyms = FALSE, array $parents = [], ?string $language = NULL) {
   $tids = [];
 
   if ($language != NULL && $language == "no language") {
@@ -2939,24 +2941,24 @@ function taxonomy_manager_autocomplete_search_terms($typed_input, $vid, $include
     // @todo
     /*if ($include_synonyms) {
     if ($language != NULL) {
-    $search_sql = db_query("SELECT td.tid FROM {term_data} td LEFT JOIN {term_synonym} ts ON td.tid = ts.tid WHERE td.vid = %d AND (td.name = '%s' OR ts.name = '%s') AND td.language = '%s'", $vid, $typed_term, $typed_term, $language);
+    $search_sql = db_query("SELECT td.tid FROM {term_data} td LEFT JOIN {term_synonym} ts ON td.tid = ts.tid WHERE td.vocabulary = %d AND (td.name = '%s' OR ts.name = '%s') AND td.language = '%s'", $vocabulary_name, $typed_term, $typed_term, $language);
     }
     else {
-    $search_sql = db_query("SELECT td.tid FROM {term_data} td LEFT JOIN {term_synonym} ts ON td.tid = ts.tid WHERE td.vid = %d AND (td.name = '%s' OR ts.name = '%s')", $vid, $typed_term, $typed_term);
+    $search_sql = db_query("SELECT td.tid FROM {term_data} td LEFT JOIN {term_synonym} ts ON td.tid = ts.tid WHERE td.vocabulary = %d AND (td.name = '%s' OR ts.name = '%s')", $vocabulary_name, $typed_term, $typed_term);
     }
 
     }
     else {
     if ($language != NULL) {
-    $search_sql = db_query("SELECT td.tid FROM {term_data} td WHERE td.vid = %d AND td.name = '%s' AND td.language = '%s'", $vid, $typed_term, $language);
+    $search_sql = db_query("SELECT td.tid FROM {term_data} td WHERE td.vocabulary = %d AND td.name = '%s' AND td.language = '%s'", $vocabulary_name, $typed_term, $language);
     }
     else {
-    $search_sql = db_query("SELECT td.tid FROM {term_data} td WHERE td.vid = %d AND td.name = '%s'", $vid, $typed_term);
+    $search_sql = db_query("SELECT td.tid FROM {term_data} td WHERE td.vocabulary = %d AND td.name = '%s'", $vocabulary_name, $typed_term);
     }
     }*/
-    $terms = taxonomy_get_term_by_name($typed_term);
+    $terms = taxonomy_term_load_multiple_by_name($typed_term);
     foreach ($terms as $term) {
-      if ($term->vid == $vid) {
+      if ($term->vocabulary == $vocabulary_name) {
         $tids[] = $term->tid;
       }
     }
@@ -2964,7 +2966,7 @@ function taxonomy_manager_autocomplete_search_terms($typed_input, $vid, $include
     if (count($parents)) {
       $filtered_tids = [];
       foreach ($tids as $tid) {
-        $parents_all = taxonomy_get_parents_all($tid);
+        $parents_all = taxonomy_term_load_parents_all($tid);
         foreach ($parents_all as $key => $parent) {
           if (in_array($parent->tid, $parents)) {
             $filtered_tids[] = $tid;
@@ -2987,7 +2989,7 @@ function taxonomy_manager_autocomplete_search_terms($typed_input, $vid, $include
 function taxonomy_manager_update_weights() {
   $submitted_data = $_POST;
   if (isset($submitted_data['form_token']) && isset($submitted_data['form_id']) && !empty($submitted_data['weights']) && is_array($submitted_data['weights'])) {
-    if (drupal_valid_token($submitted_data['form_token'], $submitted_data['form_id'])) {
+    if (backdrop_valid_token($submitted_data['form_token'], $submitted_data['form_id'])) {
       foreach ($submitted_data['weights'] as $tid => $weight) {
         if (is_numeric($tid) && is_numeric($weight)) {
           $term = taxonomy_term_load($tid);
@@ -3012,7 +3014,7 @@ function taxonomy_manager_export_form_submit($form, &$form_state) {
   $options = $form_state['values']['export'];
   $options['depth'] = !empty($options['depth']) ? $options['depth'] : NULL;
 
-  $tree = taxonomy_manager_export_get_tree($voc->vid, $selected_tid, $options['depth'], $options['scope']);
+  $tree = taxonomy_manager_export_get_tree($voc->machine_name, $selected_tid, $options['depth'], $options['scope']);
   $data = '';
   $arguments = [
     $tree,
@@ -3049,7 +3051,7 @@ function taxonomy_manager_export_csv($tree, $delimiter = ";", $export_with_uuid 
   $output = "";
   foreach ($tree as $term) {
     $array = [];
-    $array[] = '"' . $term->vid . '"';
+    $array[] = '"' . $term->vocabulary . '"';
     $array[] = '"' . $term->tid . '"';
     if ($export_with_uuid) {
       $array[] = '"' . $term->uuid . '"';
@@ -3092,17 +3094,17 @@ function taxonomy_manager_export_term_tree($tree, $export_with_uuid = FALSE) {
 /**
  * Helper for loading the tree to export.
  */
-function taxonomy_manager_export_get_tree($vid, $selected_tid, $depth, $scope) {
+function taxonomy_manager_export_get_tree($vocabulary_name, $selected_tid, $depth, $scope) {
   $tree = [];
 
   if ($scope == 'whole_voc') {
-    $tree = taxonomy_get_tree($vid, 0, $depth);
+    $tree = taxonomy_get_tree($vocabulary_name, 0, $depth);
   }
   elseif ($scope == 'children' && $selected_tid) {
-    $tree = taxonomy_get_tree($vid, $selected_tid, $depth);
+    $tree = taxonomy_get_tree($vocabulary_name, $selected_tid, $depth);
   }
   elseif ($scope == 'root_terms') {
-    $tree = taxonomy_get_tree($vid, 0, 1);
+    $tree = taxonomy_get_tree($vocabulary_name, 0, 1);
   }
   return $tree;
 }
@@ -3110,9 +3112,9 @@ function taxonomy_manager_export_get_tree($vid, $selected_tid, $depth, $scope) {
 /**
  * Helper function that updates the hierarchy settings of a voc.
  */
-function taxonomy_manager_update_voc($vid, $parents = []) {
-  $voc = taxonomy_vocabulary_load($vid);
-  if ($voc->vid == $vid) {
+function taxonomy_manager_update_voc($vocabulary_name, $parents = []) {
+  $voc = taxonomy_vocabulary_load($vocabulary_name);
+  if ($voc->machine_name == $vocabulary_name) {
     $current_hierarchy = count($parents);
     if ($current_hierarchy > 2) {
       $current_hierarchy = 2;
@@ -3127,7 +3129,7 @@ function taxonomy_manager_update_voc($vid, $parents = []) {
 /**
  * Retrieve a pipe delimited string of autocomplete suggestions (+synonyms)
  */
-function taxonomy_manager_autocomplete_load($vid, $tags_typed = '') {
+function taxonomy_manager_autocomplete_load($vocabulary_name, $tags_typed = '') {
   // If the request has a '/' in the search text, then the menu system will have
   // split it into multiple arguments, recover the intended $tags_typed.
   $args = func_get_args();
@@ -3136,8 +3138,8 @@ function taxonomy_manager_autocomplete_load($vid, $tags_typed = '') {
   $tags_typed = implode('/', $args);
 
   // The user enters a comma-separated list of tags. We only autocomplete the last tag.
-  $tags_typed = drupal_explode_tags($tags_typed);
-  $last_string = drupal_strtolower(array_pop($tags_typed));
+  $tags_typed = backdrop_explode_tags($tags_typed);
+  $last_string = backdrop_strtolower(array_pop($tags_typed));
 
   $matches = [];
   if ($last_string != '') {
@@ -3152,13 +3154,13 @@ function taxonomy_manager_autocomplete_load($vid, $tags_typed = '') {
     // Select rows that match by term name.
     $tags_return = $query
       ->fields('t', ['tid', 'name'])
-      ->condition('t.vid', $vid)
+      ->condition('t.vocabulary', $vocabulary_name)
       ->condition('t.name', '%' . db_like($last_string) . '%', 'LIKE')
       ->range(0, 30)
       ->execute()
       ->fetchAllKeyed();
 
-    $prefix = count($tags_typed) ? drupal_implode_tags($tags_typed) . ', ' : '';
+    $prefix = count($tags_typed) ? backdrop_implode_tags($tags_typed) . ', ' : '';
 
     $matches = [];
     foreach ($tags_return as $tid => $name) {
@@ -3172,7 +3174,7 @@ function taxonomy_manager_autocomplete_load($vid, $tags_typed = '') {
     }
   }
 
-  drupal_json_output($matches);
+  backdrop_json_output($matches);
 }
 
 /**
@@ -3181,9 +3183,9 @@ function taxonomy_manager_autocomplete_load($vid, $tags_typed = '') {
 function theme_taxonomy_manager_form($variables) {
   $form = $variables['form'];
   $pager = theme('pager');
-  $tree = drupal_render($form['taxonomy']);
-  $term_data = drupal_render($form['term_data']);
-  $top = drupal_render_children($form);
+  $tree = backdrop_render($form['taxonomy']);
+  $term_data = backdrop_render($form['term_data']);
+  $top = backdrop_render_children($form);
   $output = $top . $pager;
   $output .= '<div id="taxonomy-manager" class="admin clear-block">';
   $output .= '<div id="taxonomy-manager-tree-outer-div" class="left clear-block">';
@@ -3203,11 +3205,11 @@ function theme_taxonomy_manager_double_tree_form($variables) {
   $form = $variables['form'];
 
   $pager = theme('pager');
-  $tree1 = drupal_render($form['taxonomy']);
-  $tree2 = drupal_render($form['taxonomy2']);
-  $operations = drupal_render($form['double-tree']);
-  $term_data = drupal_render($form['term_data']);
-  $top = drupal_render_children($form);
+  $tree1 = backdrop_render($form['taxonomy']);
+  $tree2 = backdrop_render($form['taxonomy2']);
+  $operations = backdrop_render($form['double-tree']);
+  $term_data = backdrop_render($form['term_data']);
+  $top = backdrop_render_children($form);
   $output = $top . $pager;
   $output .= '<div id="taxonomy-manager" class="admin clear-block">';
   $output .= '<div id="taxonomy-manager-tree-outer-div" class="left clear-block">';
@@ -3241,7 +3243,7 @@ function theme_no_submit_button($variables) {
   else {
   $element['#attributes']['class'][] = 'form-'. $element['#button_type'];
   }*/
-  return '<input type="button" ' . (empty($element['#name']) ? '' : 'name="' . $element['#name'] . '" ') . 'id="' . $element['#id'] . '" value="' . check_plain($element['#value']) . '" ' . drupal_attributes($element['#attributes']) . " />\n";
+  return '<input type="button" ' . (empty($element['#name']) ? '' : 'name="' . $element['#name'] . '" ') . 'id="' . $element['#id'] . '" value="' . check_plain($element['#value']) . '" ' . backdrop_attributes($element['#attributes']) . " />\n";
 }
 
 /**
@@ -3269,7 +3271,7 @@ function theme_taxonomy_manager_image_button($element) {
   $return_string .= (empty($element['#id']) ? '' : 'id="' . $element['#id'] . '" ');
   $return_string .= (empty($element['#name']) ? '' : 'name="' . $element['#name'] . '" ');
   $return_string .= 'value="' . check_plain($element['#value']) . '" ';
-  $return_string .= drupal_attributes($element['#attributes']) . " />\n";
+  $return_string .= backdrop_attributes($element['#attributes']) . " />\n";
 
   return $return_string;
 
@@ -3285,7 +3287,7 @@ function theme_taxonomy_manager_term_data_extra($variables) {
   $headers = [];
   foreach (element_children($element['headers']) as $key) {
     if (is_array($element['headers'][$key])) {
-      $headers[] = drupal_render($element['headers'][$key]);
+      $headers[] = backdrop_render($element['headers'][$key]);
     }
   }
   foreach (element_children($element['data']) as $tid) {
@@ -3293,7 +3295,7 @@ function theme_taxonomy_manager_term_data_extra($variables) {
     foreach (element_children($element['data'][$tid]) as $key) {
       if (is_array($element['data'][$tid][$key])) {
         $row[] = [
-          'data' => drupal_render($element['data'][$tid][$key]) . drupal_render($element['data'][$tid][$key]['tid']),
+          'data' => backdrop_render($element['data'][$tid][$key]) . backdrop_render($element['data'][$tid][$key]['tid']),
           'class' => $element['data'][$tid][$key]['#row-class'] ?? '',
         ];
       }
@@ -3303,9 +3305,9 @@ function theme_taxonomy_manager_term_data_extra($variables) {
   $row = [];
   foreach (element_children($element['op']) as $key) {
     if (is_array($element['op'][$key])) {
-      // $row[] = drupal_render($element['op'][$key]);
+      // $row[] = backdrop_render($element['op'][$key]);
       $row[] = [
-        'data' => drupal_render($element['op'][$key]),
+        'data' => backdrop_render($element['op'][$key]),
         'class' => $element['op'][$key]['#row-class'] ?? '',
       ];
     }

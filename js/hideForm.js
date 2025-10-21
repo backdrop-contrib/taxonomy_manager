@@ -4,11 +4,11 @@
 
 (function ($) {
 
-  Drupal.behaviors.TaxonomyManagerHideForm = {
+  Backdrop.behaviors.TaxonomyManagerHideForm = {
     attach: function (context, settings) {
       $('#edit-toolbar', context).once('hideForm', function () {
         for (var key in settings.hideForm) {
-          Drupal.attachHideForm(settings.hideForm[key].div, settings.hideForm[key].show_button, settings.hideForm[key].hide_button);
+          Backdrop.attachHideForm(settings.hideForm[key].div, settings.hideForm[key].show_button, settings.hideForm[key].hide_button);
         }
       });
     }
@@ -17,7 +17,7 @@
   /**
    * adds click events to show / hide button
    */
-  Drupal.attachHideForm = function (div, show_button, hide_button) {
+  Backdrop.attachHideForm = function (div, show_button, hide_button) {
     var hide = true;
     var div = $("#" + div);
     var show_button = $("#" + show_button);
@@ -33,13 +33,13 @@
     if (!hide) {
       $(div).show();
     }
-    $(show_button).click(function () {
-      Drupal.hideOtherForms(div);
+    $(show_button).on('click', function () {
+      Backdrop.hideOtherForms(div);
       $(div).toggle();
       return false;
     });
 
-    $(hide_button).click(function () {
+    $(hide_button).on('click', function () {
       $(div).hide();
       return false;
     });
@@ -48,9 +48,9 @@
   /**
    * Helper function that hides all forms, except the current one.
    */
-  Drupal.hideOtherForms = function (currentFormDiv) {
+  Backdrop.hideOtherForms = function (currentFormDiv) {
     var currentFormDivId = $(currentFormDiv).attr('id');
-    var settings = Drupal.settings.hideForm || [];
+    var settings = Backdrop.settings.hideForm || [];
     for (var key in settings) {
       var div = settings[key].div;
       if (div != currentFormDivId) {

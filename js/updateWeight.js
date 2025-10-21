@@ -7,7 +7,7 @@
 //object to store weights (tid => weight)
   var termWeightsData = new Object();
 
-  Drupal.behaviors.TaxonomyManagerWeights = {
+  Backdrop.behaviors.TaxonomyManagerWeights = {
     attach: function (context, settings) {
       var weightSettings = settings.updateWeight || [];
       if (!$('#edit-toolbar.tm-weights-processed').length) {
@@ -15,8 +15,8 @@
         termWeightsData['form_token'] = $('input[name=form_token]').val();
         termWeightsData['form_id'] = $('input[name=form_id]').val();
         termWeightsData['weights'] = new Object();
-        Drupal.attachUpdateWeightToolbar(weightSettings['up'], weightSettings['down']);
-        Drupal.attachUpdateWeightTerms();
+        Backdrop.attachUpdateWeightToolbar(weightSettings['up'], weightSettings['down']);
+        Backdrop.attachUpdateWeightTerms();
       }
     }
   }
@@ -25,30 +25,30 @@
    * adds click events for Up and Down buttons in the toolbar, which
    * allow the moving of selected (can be more) terms
    */
-  Drupal.attachUpdateWeightToolbar = function (upButton, downButton) {
+  Backdrop.attachUpdateWeightToolbar = function (upButton, downButton) {
     var selected;
-    var url = Drupal.settings.updateWeight['url'];
+    var url = Backdrop.settings.updateWeight['url'];
 
-    $('#' + upButton).click(function () {
-      selected = Drupal.getSelectedTerms();
+    $('#' + upButton).on('click', function () {
+      selected = Backdrop.getSelectedTerms();
       for (var i = 0; i < selected.length; i++) {
         var upTerm = selected[i];
         var downTerm = $(upTerm).prev();
 
-        Drupal.orderTerms(upTerm, downTerm);
+        Backdrop.orderTerms(upTerm, downTerm);
       }
       if (selected.length > 0) {
         $.post(url, termWeightsData);
       }
     });
 
-    $('#' + downButton).click(function () {
-      selected = Drupal.getSelectedTerms();
+    $('#' + downButton).on('click', function () {
+      selected = Backdrop.getSelectedTerms();
       for (var i = selected.length - 1; i >= 0; i--) {
         var downTerm = selected[i];
         var upTerm = $(downTerm).next();
 
-        Drupal.orderTerms(upTerm, downTerm);
+        Backdrop.orderTerms(upTerm, downTerm);
       }
       if (selected.length > 0) {
         $.post(url, termWeightsData);
@@ -60,12 +60,12 @@
    * adds small up and down arrows to each term
    * arrows get displayed on mouseover
    */
-  Drupal.attachUpdateWeightTerms = function (parent, currentIndex) {
-    var settings = Drupal.settings.updateWeight || [];
+  Backdrop.attachUpdateWeightTerms = function (parent, currentIndex) {
+    var settings = Backdrop.settings.updateWeight || [];
     var disable = settings['disable_mouseover'];
 
     if (!disable) {
-      var url = Drupal.settings.updateWeight['url'];
+      var url = Backdrop.settings.updateWeight['url'];
 
       var termLineClass = 'div.term-line';
       var termUpClass = 'img.term-up';
@@ -80,42 +80,42 @@
         termDownClass = $(parent).find(termDownClass);
       }
 
-      $(termLineClass).mouseover(function () {
+      $(termLineClass).on('mouseover', function () {
         $(this).find('div.term-operations').show();
       });
 
-      $(termLineClass).mouseout(function () {
+      $(termLineClass).on('mouseout', function () {
         $(this).find('div.term-operations').hide();
       });
 
-      $(termUpClass).click(function () {
+      $(termUpClass).on('click', function () {
         var upTerm = $(this).parents("li").eq(0);
         var downTerm = $(upTerm).prev();
 
-        Drupal.orderTerms(upTerm, downTerm);
+        Backdrop.orderTerms(upTerm, downTerm);
         $.post(url, termWeightsData);
 
-        $(downTerm).find(termLineClass).unbind('mouseover');
+        $(downTerm).find(termLineClass).off('mouseover');
         setTimeout(function () {
           $(upTerm).find('div.term-operations').hide();
-          $(downTerm).find(termLineClass).mouseover(function () {
+          $(downTerm).find(termLineClass).on('mouseover', function () {
             $(this).find('div.term-operations').show();
           });
         }, 1500);
 
       });
 
-      $(termDownClass).click(function () {
+      $(termDownClass).on('click', function () {
         var downTerm = $(this).parents("li").eq(0);
         var upTerm = $(downTerm).next();
 
-        Drupal.orderTerms(upTerm, downTerm);
+        Backdrop.orderTerms(upTerm, downTerm);
         $.post(url, termWeightsData);
 
-        $(upTerm).find(termLineClass).unbind('mouseover');
+        $(upTerm).find(termLineClass).off('mouseover');
         setTimeout(function () {
           $(downTerm).find('div.term-operations').hide();
-          $(upTerm).find(termLineClass).mouseover(function () {
+          $(upTerm).find(termLineClass).on('mouseover', function () {
             $(this).find('div.term-operations').show();
           });
         }, 1500);
@@ -128,7 +128,7 @@
   /**
    * return array of selected terms
    */
-  Drupal.getSelectedTerms = function () {
+  Backdrop.getSelectedTerms = function () {
     var terms = new Array();
     $('.treeview').find("input:checked").each(function () {
       var term = $(this).parents("li").eq(0);
@@ -144,12 +144,12 @@
    *   - post updated weights to callback in php
    *   - update classes of tree view
    */
-  Drupal.orderTerms = function (upTerm, downTerm) {
+  Backdrop.orderTerms = function (upTerm, downTerm) {
     try {
-      Drupal.getTermId(upTerm);
-      Drupal.swapTerms(upTerm, downTerm);
-      Drupal.swapWeights(upTerm, downTerm);
-      Drupal.updateTree(upTerm, downTerm);
+      Backdrop.getTermId(upTerm);
+      Backdrop.swapTerms(upTerm, downTerm);
+      Backdrop.swapWeights(upTerm, downTerm);
+      Backdrop.updateTree(upTerm, downTerm);
     }
     catch (e) {
       //no next item, because term to update is last child, continue
@@ -159,7 +159,7 @@
   /**
    * simple swap of two elements
    */
-  Drupal.swapTerms = function (upTerm, downTerm) {
+  Backdrop.swapTerms = function (upTerm, downTerm) {
     $(upTerm).after(downTerm);
     $(downTerm).before(upTerm);
   }
@@ -173,11 +173,11 @@
    * swapped, they have to be updated by de/increasing weight (by 1) to ensure
    * unique position of swapped terms
    */
-  Drupal.swapWeights = function (upTerm, downTerm) {
-    var upWeight = Drupal.getWeight(upTerm);
-    var downWeight = Drupal.getWeight(downTerm);
-    var downTid = Drupal.getTermId(downTerm);
-    var upTid = Drupal.getTermId(upTerm);
+  Backdrop.swapWeights = function (upTerm, downTerm) {
+    var upWeight = Backdrop.getWeight(upTerm);
+    var downWeight = Backdrop.getWeight(downTerm);
+    var downTid = Backdrop.getTermId(downTerm);
+    var upTid = Backdrop.getTermId(upTerm);
 
     //same weight, decrease upTerm
     if (upWeight == downWeight) {
@@ -191,10 +191,10 @@
 
     //update prev siblings if necessary
     try {
-      if (Drupal.getWeight($(upTerm).prev()) >= upWeight) {
+      if (Backdrop.getWeight($(upTerm).prev()) >= upWeight) {
         $(upTerm).prevAll().each(function () {
-          var id = Drupal.getTermId(this);
-          var weight = Drupal.getWeight(this);
+          var id = Backdrop.getTermId(this);
+          var weight = Backdrop.getWeight(this);
           termWeightsData['weights'][id] = --weight;
         });
       }
@@ -205,10 +205,10 @@
 
     //update next siblings if necessary
     try {
-      if (Drupal.getWeight($(downTerm).next()) <= downWeight) {
+      if (Backdrop.getWeight($(downTerm).next()) <= downWeight) {
         $(downTerm).nextAll().each(function () {
-          var id = Drupal.getTermId(this);
-          var weight = Drupal.getWeight(this);
+          var id = Backdrop.getTermId(this);
+          var weight = Backdrop.getWeight(this);
           termWeightsData['weights'][id] = ++weight;
         });
       }
@@ -222,8 +222,8 @@
   /**
    * helper to return weight of a term
    */
-  Drupal.getWeight = function (li) {
-    var id = Drupal.getTermId(li);
+  Backdrop.getWeight = function (li) {
+    var id = Backdrop.getTermId(li);
     var weight;
 
     if (termWeightsData['weights'][id] != null) {

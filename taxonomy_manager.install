@@ -6,25 +6,22 @@
  */
 
 /**
- * Implements hook_uninstall().
+ * Implements hook_update_last_removed().
  */
-function taxonomy_manager_uninstall() {
-  variable_del('taxonomy_manager_pager_tree_page_size');
+function taxonomy_manager_update_last_removed() {
+  return 7002;
 }
 
 /**
- * Implements hook_update_N().
- * Resets 'taxonomy_override_selector' variable.
+ * Convert Drupal 7 variable settings to Backdrop 1.x config settings.
  */
-function taxonomy_manager_update_7001() {
-  // Remove parent selector in core taxonomy term edit pages.
-  variable_set('taxonomy_override_selector', FALSE);
-  return t('Successfully updated Taxonomy Manager settings.');
-}
-
-/**
- * Remove merge_redirect variable.
- */
-function taxonomy_manager_update_7002() {
-  variable_del('taxonomy_manager_disable_merge_redirect');
+function taxonomy_manager_update_1000() {
+  $config = config('taxonomy_manager.settings');
+  $config->set('taxonomy_override_selector', update_variable_get('taxonomy_override_selector', FALSE));
+  $config->set('disable_mouseover', update_variable_get('taxonomy_manager_disable_mouseover', 0));
+  $config->set('pager_tree_page_size', update_variable_get('taxonomy_manager_pager_tree_page_size', 100));
+  $config->save();
+  update_variable_del('taxonomy_override_selector');
+  update_variable_del('taxonomy_manager_disable_mouseover');
+  update_variable_del('taxonomy_manager_pager_tree_page_size');
 }

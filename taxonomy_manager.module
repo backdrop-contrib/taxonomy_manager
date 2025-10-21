@@ -12,6 +12,17 @@
 define('TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT', 100);
 
 /**
+ * Implements hook_config_info().
+ */
+function taxonomy_manager_config_info() {
+  $prefixes['taxonomy_manager.settings'] = array(
+    'label' => t('Taxonomy Manager settings'),
+    'group' => t('Configuration'),
+  );
+  return $prefixes;
+}
+
+/**
  * Implements hook_menu().
  */
 function taxonomy_manager_menu() {
@@ -24,10 +35,10 @@ function taxonomy_manager_menu() {
     'file' => 'taxonomy_manager.admin.inc',
   ];
 
-  $items['admin/structure/taxonomy_manager/voc/%taxonomy_vocabulary_machine_name'] = [
-    'title callback' => 'taxonomy_admin_vocabulary_title_callback',
+  $items['admin/structure/taxonomy_manager/voc/%taxonomy_vocabulary'] = [
+    'title callback' => 'taxonomy_vocabulary_title',
     'title arguments' => [4],
-    'page callback' => 'drupal_get_form',
+    'page callback' => 'backdrop_get_form',
     'page arguments' => ['taxonomy_manager_form', 4],
     'access arguments' => ['administer taxonomy'],
     'file' => 'taxonomy_manager.admin.inc',
@@ -35,6 +46,7 @@ function taxonomy_manager_menu() {
 
   $items['admin/structure/taxonomy_manager/childform'] = [
     'page callback' => 'taxonomy_manager_tree_build_child_form',
+    'page arguments' => [4, 5, 6],
     'access arguments' => ['administer taxonomy'],
     'type' => MENU_CALLBACK,
   ];
@@ -59,18 +71,18 @@ function taxonomy_manager_menu() {
     'file' => 'taxonomy_manager.admin.inc',
   ];
 
-  $items['admin/structure/taxonomy_manager/double-tree/%taxonomy_vocabulary_machine_name/%taxonomy_vocabulary_machine_name'] = [
+  $items['admin/structure/taxonomy_manager/double-tree/%taxonomy_vocabulary/%taxonomy_vocabulary'] = [
     'title' => 'Taxonomy Manager',
-    'page callback' => 'drupal_get_form',
+    'page callback' => 'backdrop_get_form',
     'page arguments' => ['taxonomy_manager_double_tree_form', 4, 5],
     'access arguments' => ['administer taxonomy'],
     'file' => 'taxonomy_manager.admin.inc',
   ];
 
-  $items['admin/config/user-interface/taxonomy-manager-settings'] = [
+  $items['admin/config/user-interface/taxonomy-manager'] = [
     'title' => 'Taxonomy Manager',
     'description' => 'Advanced settings for the Taxonomy Manager',
-    'page callback' => 'drupal_get_form',
+    'page callback' => 'backdrop_get_form',
     'page arguments' => ['taxonomy_manager_settings'],
     'access arguments' => ['administer site configuration'],
     'type' => MENU_NORMAL_ITEM,
@@ -94,10 +106,10 @@ function taxonomy_manager_admin_menu_map() {
   if (!user_access('administer taxonomy')) {
     return;
   }
-  $map['admin/structure/taxonomy_manager/voc/%taxonomy_vocabulary_machine_name'] = [
+  $map['admin/structure/taxonomy_manager/voc/%taxonomy_vocabulary'] = [
     'parent' => 'admin/structure/taxonomy_manager/voc',
     'arguments' => [
-      ['%taxonomy_vocabulary_machine_name' => array_keys(taxonomy_vocabulary_get_names())],
+      ['%taxonomy_vocabulary' => array_keys(taxonomy_vocabulary_load_multiple())],
     ],
   ];
   return $map;
@@ -139,20 +151,6 @@ function taxonomy_manager_theme() {
 }
 
 /**
- * Implements hook_help().
- */
-function taxonomy_manager_help($path, $arg) {
-  switch ($path) {
-    case 'admin/help#taxonomy_manager':
-      $output = t("The Taxonomy Manager provides an additional interface for managing vocabularies of the taxonomy module. It's especially very useful for long sets of terms.
-                   The vocabulary is represented in a dynamic tree view.
-                   It supports operation like mass adding and deleting of terms, fast weight editing, moving of terms in hierarchies, merging of terms and fast term data editing.
-                   For more information on how to use please read the readme file included in the taxonomy_manager directory.");
-      return $output;
-  }
-}
-
-/**
  * Tree operations.
  *
  * Function gets called by the taxonomy_manager_tree
@@ -162,8 +160,8 @@ function taxonomy_manager_help($path, $arg) {
  */
 function taxonomy_manager_taxonomy_manager_tree_operations($term) {
   $form = [];
-  if (!variable_get('taxonomy_manager_disable_mouseover', 0)) {
-    $module_path = drupal_get_path('module', 'taxonomy_manager') . '/';
+  if (!config_get('taxonomy_manager.settings', 'disable_mouseover')) {
+    $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
     if (_taxonomy_manager_tree_term_children_count($term->tid) > 0) {
       $form['select_all'] = [
         '#weight' => -1,
@@ -215,8 +213,11 @@ function taxonomy_manager_taxonomy_manager_tree_operations($term) {
  * form type ('taxonomy_manager_'. form_id .'_link')
  * and returns an link, where to go, when a term gets clicked.
  *
- * @param $vid
- *   vocabulary id
+ * @param $term
+ *   Taxonomy term object.
+ *
+ * @return string
+ *   URL to go to when term gets clicked.
  */
 function taxonomy_manager_taxonomy_manager_tree_link($term) {
   return "admin/structure/taxonomy_manager/termdata/" . $term->tid;
@@ -242,12 +243,12 @@ function taxonomy_manager_taxonomy2_manager_tree_link($term) {
  * How to use:
  * $form['name'] = array(
  *   '#type' => 'taxonomy_manager_tree',
- *   '#vid' => $vid,
+ *   '#vocabulary_name' => $vocabulary_name,
  * );
  *
  * additional parameter:
  *   #pager: TRUE / FALSE,
- *     whether to use pagers (drupal pager, load of nested children, load of
+ *     whether to use pagers (Backdrop pager, load of nested children, load of
  * siblings) or to load the whole tree on page generation
  *   #parent: only children on this parent will be loaded
  *   #terms_to_expand: loads and opens the first path of given term ids
@@ -317,33 +318,33 @@ function taxonomy_manager_tree_process_elements($element) {
   global $_taxonomy_manager_existing_ids;
   $_taxonomy_manager_existing_ids = is_array($_taxonomy_manager_existing_ids) ? $_taxonomy_manager_existing_ids : [];
 
-  $module_path = drupal_get_path('module', 'taxonomy_manager') . '/';
-  $id = drupal_clean_css_identifier(implode('-', $element['#parents']));
+  $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
+  $id = backdrop_clean_css_identifier(implode('-', $element['#parents']));
   $element['#id'] = $id;
-  $vid = $element['#vid'];
+  $vocabulary_name = $element['#vocabulary_name'];
 
   if (!$element['#siblings_page'] && !in_array($id, $_taxonomy_manager_existing_ids)) {
     $_taxonomy_manager_existing_ids[$id] = $id;
-    drupal_add_css($module_path . 'css/taxonomy_manager.css');
-    drupal_add_js($module_path . 'js/tree.js');
+    backdrop_add_css($module_path . 'css/taxonomy_manager.css');
+    backdrop_add_js($module_path . 'js/tree.js');
 
-    drupal_add_js([
+    backdrop_add_js([
       'siblingsForm' => [
         'url' => url('admin/structure/taxonomy_manager/siblingsform'),
         'modulePath' => $module_path,
       ],
     ], 'setting');
-    drupal_add_js([
+    backdrop_add_js([
       'childForm' => [
         'url' => url('admin/structure/taxonomy_manager/childform'),
         'modulePath' => $module_path,
       ],
     ], 'setting');
-    drupal_add_js([
+    backdrop_add_js([
       'taxonomytree' => [
         [
           'id' => $id,
-          'vid' => $vid,
+          'vocabulary' => $vocabulary_name,
           'parents' => $element['#parents'],
         ],
       ],
@@ -351,9 +352,9 @@ function taxonomy_manager_tree_process_elements($element) {
   }
 
   if (empty($element['#operations'])) {
-    $opertions_callback = 'taxonomy_manager_' . implode('_', $element['#parents']) . '_operations';
-    if (function_exists($opertions_callback)) {
-      $element['#operations_callback'] = $opertions_callback;
+    $operations_callback = 'taxonomy_manager_' . implode('_', $element['#parents']) . '_operations';
+    if (function_exists($operations_callback)) {
+      $element['#operations_callback'] = $operations_callback;
     }
   }
   if (!isset($element['#link'])) {
@@ -364,7 +365,7 @@ function taxonomy_manager_tree_process_elements($element) {
   }
 
   $element['#elements'] = [];
-  $tree = _taxonomy_manager_tree_get_item($element['#vid'], $element['#parent'], $element['#pager'], $element['#siblings_page'], $element['#search_string'], $element['#language']);
+  $tree = _taxonomy_manager_tree_get_item($element['#vocabulary_name'], $element['#parent'], $element['#pager'], $element['#siblings_page'], $element['#search_string'], $element['#language']);
   if (count($tree)) {
     if ($element['#pager'] && !($element['#parent'] || $element['#siblings_page'])) {
       $element['pager'] = ['#value' => theme('pager')];
@@ -410,23 +411,24 @@ function taxonomy_manager_tree_process_elements($element) {
 /**
  * Loads tree with terms (depending on various settings).
  *
- * @param $vid
+ * @param $vocabulary_name
  * @param $parent
  * @param $pager
  * @param $siblings_page
  *
  * @return array with term elements
  */
-function _taxonomy_manager_tree_get_item($vid, $parent = 0, $pager = FALSE, $siblings_page = 0, $search_string = NULL, $language_code = NULL) {
+function _taxonomy_manager_tree_get_item($vocabulary_name, $parent = 0, $pager = FALSE, $siblings_page = 0, $search_string = NULL, $language_code = NULL) {
   $tree = [];
   if (module_exists('i18n_taxonomy') && $language_code != "") {
-    return _taxonomy_manager_tree_get_translated_item($vid, $parent, $pager, $siblings_page, $search_string, $language_code);
+    return _taxonomy_manager_tree_get_translated_item($vocabulary_name, $parent, $pager, $siblings_page, $search_string, $language_code);
   }
   if ($pager) {
+    $page_size = config_get('taxonomy_manager.settings', 'pager_tree_page_size');
     if ($parent || $siblings_page) {
-      $start = ($siblings_page - 1) * variable_get('taxonomy_manager_pager_tree_page_size', TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT);
-      $result = db_query_range("SELECT t.* FROM {taxonomy_term_data} t INNER JOIN {taxonomy_term_hierarchy} h ON t.tid = h.tid WHERE vid = :vid AND h.parent = :parent ORDER BY t.weight, t.name", $start, variable_get('taxonomy_manager_pager_tree_page_size', 100), [
-        ':vid' => $vid,
+      $start = ($siblings_page - 1) * $page_size;
+      $result = db_query_range("SELECT t.* FROM {taxonomy_term_data} t INNER JOIN {taxonomy_term_hierarchy} h ON t.tid = h.tid WHERE vocabulary = :vocabulary_name AND h.parent = :parent ORDER BY t.weight, t.name", $start, $page_size, [
+        ':vocabulary_name' => $vocabulary_name,
         ':parent' => $parent,
       ]);
     }
@@ -434,10 +436,10 @@ function _taxonomy_manager_tree_get_item($vid, $parent = 0, $pager = FALSE, $sib
       $query = db_select('taxonomy_term_data', 't')->extend('PagerDefault');
       $query->fields('t');
       $table_alias = $query->join('taxonomy_term_hierarchy', 'h', 't.tid = h.tid AND h.parent = 0');
-      $query->condition('t.vid', $vid)
+      $query->condition('t.vocabulary', $vocabulary_name)
         ->orderBy('t.weight', 'ASC')
         ->orderBy('t.name', 'ASC')
-        ->limit(variable_get('taxonomy_manager_pager_tree_page_size', TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT));
+        ->limit($page_size);
 
       if ($search_string) {
         $query->condition('name', '%' . db_like($search_string) . '%', 'LIKE');
@@ -450,7 +452,7 @@ function _taxonomy_manager_tree_get_item($vid, $parent = 0, $pager = FALSE, $sib
     }
   }
   else {
-    $tree = taxonomy_get_tree($vid, $parent);
+    $tree = taxonomy_get_tree($vocabulary_name, $parent);
   }
   return $tree;
 }
@@ -458,14 +460,14 @@ function _taxonomy_manager_tree_get_item($vid, $parent = 0, $pager = FALSE, $sib
 /**
  * Loads translated tree with terms (depending on various settings).
  *
- * @param $vid
+ * @param $vocabulary_name
  * @param $parent
  * @param $pager
  * @param $siblings_page
  *
  * @return array with term elements
  */
-function _taxonomy_manager_tree_get_translated_item($vid, $parent = 0, $pager = FALSE, $siblings_page = 0, $search_string = NULL, $language_code = NULL) {
+function _taxonomy_manager_tree_get_translated_item($vocabulary_name, $parent = 0, $pager = FALSE, $siblings_page = 0, $search_string = NULL, $language_code = NULL) {
   // @todo merge with function above
   $tree = [];
   if ($language_code == "no language") {
@@ -473,10 +475,11 @@ function _taxonomy_manager_tree_get_translated_item($vid, $parent = 0, $pager = 
     $language_code = "";
   }
   if ($pager) {
+    $page_size = config_get('taxonomy_manager.settings', 'pager_tree_page_size');
     if ($parent || $siblings_page) {
-      $start = ($siblings_page - 1) * variable_get('taxonomy_manager_pager_tree_page_size', TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT);
-      $result = db_query_range("SELECT t.* FROM {taxonomy_term_data} t INNER JOIN {taxonomy_term_hierarchy} h ON t.tid = h.tid WHERE vid = :vid AND h.parent = :parent AND t.language = :language ORDER BY t.weight, t.name", $start, variable_get('taxonomy_manager_pager_tree_page_size', 50), [
-        ':vid' => $vid,
+      $start = ($siblings_page - 1) * $page_size;
+      $result = db_query_range("SELECT t.* FROM {taxonomy_term_data} t INNER JOIN {taxonomy_term_hierarchy} h ON t.tid = h.tid WHERE vocabulary = :vocabulary_name AND h.parent = :parent AND t.language = :language ORDER BY t.weight, t.name", $start, $page_size, [
+        ':vocabulary_name' => $vocabulary_name,
         ':parent' => $parent,
         ':language' => $language_code,
       ]);
@@ -485,11 +488,11 @@ function _taxonomy_manager_tree_get_translated_item($vid, $parent = 0, $pager = 
       $query = db_select('taxonomy_term_data', 't')->extend('PagerDefault');
       $query->fields('t');
       $table_alias = $query->join('taxonomy_term_hierarchy', 'h', 't.tid = h.tid AND h.parent = 0');
-      $query->condition('t.vid', $vid)
+      $query->condition('t.vocabulary', $vocabulary_name)
         ->condition('t.language', $language_code)
         ->orderBy('t.weight', 'ASC')
         ->orderBy('t.name', 'ASC')
-        ->limit(variable_get('taxonomy_manager_pager_tree_page_size', TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT));
+        ->limit($page_size);
 
       if ($search_string) {
         $query->condition('name', '%' . db_like($search_string) . '%', 'LIKE');
@@ -503,7 +506,7 @@ function _taxonomy_manager_tree_get_translated_item($vid, $parent = 0, $pager = 
     }
   }
   else {
-    $tree = i18n_taxonomy_get_tree($vid, $language_code, $parent);
+    $tree = i18n_taxonomy_get_tree($vocabulary_name, $language_code, $parent);
   }
   return $tree;
 }
@@ -540,7 +543,7 @@ function _taxonomy_manager_tree_get_first_path($tid, &$tree, &$terms_to_expand) 
   $i = 0;
   // Prevent infinite loop if inconsistent hierarchy.
   while ($i < 100) {
-    $parents = taxonomy_get_parents($next_tid);
+    $parents = taxonomy_term_load_parents($next_tid);
     if (count($parents)) {
       // Takes first parent.
       $parent = array_shift($parents);
@@ -718,20 +721,21 @@ function taxonomy_manager_tree_build_form(&$index, $tree, &$form, $root_form, $p
     }
 
     if (!empty($root_form['#operations_callback'])) {
-      $opertions_callback = $root_form['#operations_callback'];
-      if (function_exists($opertions_callback)) {
-        $form[$term->tid]['operations'] = $opertions_callback($term);
+      $operations_callback = $root_form['#operations_callback'];
+      if (function_exists($operations_callback)) {
+        $form[$term->tid]['operations'] = $operations_callback($term);
       }
     }
 
     if ($page) {
-      if ($index == (variable_get('taxonomy_manager_pager_tree_page_size', TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT) - 1) && !isset($tree[$index + 1])) {
+      $page_size = config_get('taxonomy_manager.settings', 'pager_tree_page_size');
+      if ($index == ($page_size - 1) && !isset($tree[$index + 1])) {
         $form[$term->tid]['page'] = [
           '#type' => 'hidden',
           '#value' => $page,
           '#attributes' => ['class' => 'page'],
         ];
-        $next_count = _taxonomy_manager_tree_get_next_siblings_count($term->vid, $page, $root_form['#parent']);
+        $next_count = _taxonomy_manager_tree_get_next_siblings_count($term->vocabulary, $page, $root_form['#parent']);
         $form[$term->tid]['next_count'] = ['#markup' => $next_count];
         $form[$term->tid]['#attributes']['class'][] = 'has-more-siblings';
       }
@@ -761,7 +765,7 @@ function _taxonomy_manager_tree_element_set_params($parents, &$form) {
     $form[$field_name]['#tree'] = TRUE;
     $form[$field_name]['#post'] = [];
     $form[$field_name]['#parents'] = $field_parents;
-    $form[$field_name]['#id'] = drupal_clean_css_identifier('edit- ' . implode('-', $field_parents));
+    $form[$field_name]['#id'] = backdrop_clean_css_identifier('edit- ' . implode('-', $field_parents));
     $form[$field_name]['#name'] = array_shift($field_parents) . '[' . implode('][', $field_parents) . ']';
   }
 }
@@ -787,10 +791,10 @@ function _taxonomy_manager_tree_term_set_class(&$class, $current_index, $tree, $
 
   if ($children) {
     if (!empty($next->depth) && $next->depth == $term->depth) {
-      $class[] = ($expand) ? 'collapsable' : 'expandable';
+      $class[] = ($expand) ? 'collapsible' : 'expandable';
     }
     else {
-      $class[] = ($expand) ? 'lastCollapsable' : 'lastExpandable';
+      $class[] = ($expand) ? 'lastCollapsible' : 'lastExpandable';
     }
   }
   elseif (_taxonomy_manager_tree_term_children_count($term->tid) > 0) {
@@ -837,7 +841,7 @@ function _taxonomy_manager_tree_term_children_count($tid) {
 function taxonomy_manager_tree_term_extra_info($term) {
   $extra_info = "";
   $term_children_count = _taxonomy_manager_tree_term_children_count($term->tid);
-  $term_parents = taxonomy_get_parents($term->tid);
+  $term_parents = taxonomy_term_load_parents($term->tid);
 
   if ($term_children_count > 0) {
     $extra_info = t('Children Count: @count', ['@count' => $term_children_count]);
@@ -871,49 +875,54 @@ function taxonomy_manager_tree_term_extra_info($term) {
 /**
  * Calculates number of next siblings if using paging.
  *
- * @param $vid
+ * @param $vocabulary_name
  * @param $page
  * @param $parent
  *
  * @return next page size
  */
-function _taxonomy_manager_tree_get_next_siblings_count($vid, $page, $parent = 0) {
+function _taxonomy_manager_tree_get_next_siblings_count($vocabulary_name, $page, $parent = 0) {
   $query = db_select('taxonomy_term_data', 't');
   $query->join('taxonomy_term_hierarchy', 'h', 't.tid = h.tid');
-  $query->condition('t.vid', $vid);
+  $query->condition('t.vocabulary', $vocabulary_name);
   $query->condition('h.parent', $parent);
   $count = $query->countQuery()->execute()->fetchField();
 
-  $current_count = variable_get('taxonomy_manager_pager_tree_page_size', TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT) * $page;
+  $page_size = config_get('taxonomy_manager.settings', 'pager_tree_page_size');
+  $current_count = $page_size * $page;
   $diff = $count - $current_count;
 
-  if ($diff > variable_get('taxonomy_manager_pager_tree_page_size', TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT)) {
-    $diff = variable_get('taxonomy_manager_pager_tree_page_size', TAXONOMY_MANAGER_PAGER_TREE_PAGE_SIZE_DEFAULT);
+  if ($diff > $page_size) {
+    $diff = $page_size;
   }
 
   return $diff;
 }
 
 /**
- * Callback for generating and rendering nested child forms (AHAH).
+ * Callback for generating and rendering nested child forms.
  *
  * @param $tree_id
+ * @param $vocabulary_name
  * @param $parent
- *   term id of parent, that is expanded and of which children have to be loaded
+ *   Term id of parent, that is expanded and of which children have to be loaded
  */
-function taxonomy_manager_tree_build_child_form($tree_id, $vid, $parent) {
+function taxonomy_manager_tree_build_child_form($tree_id, $vocabulary_name, $parent) {
   $params = $_GET;
   $form_state = form_state_defaults();
   $form_state['method'] = 'get';
   $form_state['values'] = [];
   $form_state['process_input'] = TRUE;
   $form_state['input'] = [];
-  $form_state['complete form'] = [];
+  $form_state['complete_form'] = [];
 
   $tids = [];
   if (isset($params['#terms_to_expand']) && $params['#terms_to_expand'] != 0) {
     // Convert to array.
     $tids = explode(',', $params['#terms_to_expand']);
+  }
+  else {
+    $tids[] = $parent;
   }
 
   if (count($tids) == 1) {
@@ -925,7 +934,7 @@ function taxonomy_manager_tree_build_child_form($tree_id, $vid, $parent) {
 
   $child_form = [
     '#type' => 'taxonomy_manager_tree',
-    '#vid' => $vid,
+    '#vocabulary_name' => $vocabulary_name,
     '#parent' => $parent,
     '#pager' => TRUE,
     '#language' => $language,
@@ -933,9 +942,9 @@ function taxonomy_manager_tree_build_child_form($tree_id, $vid, $parent) {
     '#siblings_page' => 1,
   ];
 
-  $opertions_callback = 'taxonomy_manager_' . str_replace('-', '_', $tree_id) . '_operations';
-  if (function_exists($opertions_callback)) {
-    $child_form['#operations_callback'] = $opertions_callback;
+  $operations_callback = 'taxonomy_manager_' . str_replace('-', '_', $tree_id) . '_operations';
+  if (function_exists($operations_callback)) {
+    $child_form['#operations_callback'] = $operations_callback;
   }
 
   $link_callback = 'taxonomy_manager_' . str_replace('-', '_', $tree_id) . '_link';
@@ -947,7 +956,7 @@ function taxonomy_manager_tree_build_child_form($tree_id, $vid, $parent) {
 
   $child_form = form_builder('taxonomy_manager_form', $child_form, $form_state);
 
-  print drupal_json_output(['data' => drupal_render($child_form)]);
+  print backdrop_json_output(['data' => backdrop_render($child_form)]);
   ajax_footer();
 }
 
@@ -969,22 +978,22 @@ function taxonomy_manager_tree_build_siblings_form($tree_id, $page, $prev_tid, $
   $form_state['values'] = [];
   $form_state['process_input'] = TRUE;
   $form_state['input'] = [];
-  $form_state['complete form'] = [];
+  $form_state['complete_form'] = [];
 
-  $vid = db_query("SELECT vid FROM {taxonomy_term_data} WHERE tid = :tid", [':tid' => $prev_tid])->fetchField();
+  $vocabulary_name = db_query("SELECT vocabulary FROM {taxonomy_term_data} WHERE tid = :tid", [':tid' => $prev_tid])->fetchField();
 
   $siblings_form = [
     '#type' => 'taxonomy_manager_tree',
-    '#vid' => $vid,
+    '#vocabulary_name' => $vocabulary_name,
     '#parent' => $parent,
     '#pager' => TRUE,
     '#siblings_page' => $page + 1,
     '#language' => $params['language'],
   ];
 
-  $opertions_callback = 'taxonomy_manager_' . str_replace('-', '_', $tree_id) . '_operations';
-  if (function_exists($opertions_callback)) {
-    $siblings_form['#operations_callback'] = $opertions_callback;
+  $operations_callback = 'taxonomy_manager_' . str_replace('-', '_', $tree_id) . '_operations';
+  if (function_exists($operations_callback)) {
+    $siblings_form['#operations_callback'] = $operations_callback;
   }
 
   $link_callback = 'taxonomy_manager_' . str_replace('-', '_', $tree_id) . '_link';
@@ -996,12 +1005,12 @@ function taxonomy_manager_tree_build_siblings_form($tree_id, $page, $prev_tid, $
 
   $siblings_form = form_builder('taxonomy_manager_form', $siblings_form, $form_state);
 
-  $output = drupal_render($siblings_form);
+  $output = backdrop_render($siblings_form);
 
   // Cutting of <ul> and ending </ul> ... can this be done cleaner?
-  $output = drupal_substr($output, 21, -5);
+  $output = backdrop_substr($output, 21, -5);
 
-  print drupal_json_output(['data' => $output]);
+  print backdrop_json_output(['data' => $output]);
   ajax_footer();
 
 }
@@ -1022,7 +1031,7 @@ function _taxonomy_manager_tree_sub_forms_set_parents($form_parents, $parent, &$
   if ($parent) {
     $form['#parents'][] = $parent;
     $form['#parents'][] = 'children';
-    /*$all_parents = taxonomy_get_parents_all($parent);
+    /*$all_parents = taxonomy_term_load_parents_all($parent);
     for ($i=count($all_parents)-1; $i >= 0; $i--) {
     $form['#parents'][] = $all_parents[$i]->tid;
     $form['#parents'][] = 'children';
@@ -1051,9 +1060,9 @@ function taxonomy_manager_tree_validate($form, &$form_state) {
     // There should only be one selected term here. Make sure this is the case.
     $selected = [key($selected) => key($selected)];
   }
-  $vid = $form['#vid'];
+  $vocabulary_name = $form['#vocabulary_name'];
   foreach ($selected as $tid) {
-    if (!_taxonomy_manager_tree_term_valid($tid, $vid)) {
+    if (!_taxonomy_manager_tree_term_valid($tid, $vocabulary_name)) {
       form_set_error('', t('An illegal choice has been detected. Please contact the site administrator.'));
     }
   }
@@ -1067,15 +1076,15 @@ function taxonomy_manager_tree_validate($form, &$form_state) {
  * Checks if term id belongs to vocabulary.
  *
  * @param $tid
- *   term id
- * @param $vid
- *   voc id
+ *   Term id.
+ * @param $vocabulary_name
+ *   Vocabulary machine name.
  *
  * @return true, if term belongs to voc, else false
  */
-function _taxonomy_manager_tree_term_valid($tid, $vid) {
+function _taxonomy_manager_tree_term_valid($tid, $vocabulary_name) {
   $term = taxonomy_term_load($tid);
-  if ($term->vid != $vid) {
+  if ($term->vocabulary != $vocabulary_name) {
     return FALSE;
   }
   return TRUE;
@@ -1118,7 +1127,7 @@ function _taxonomy_manager_term_get_lang($tid) {
       return $term->language;
     }
   }
-  return "";
+  return LANGUAGE_NONE;
 }
 
 /**
@@ -1157,20 +1166,20 @@ function theme_taxonomy_manager_tree_elements($variables) {
     foreach (element_children($element) as $tid) {
       if (is_numeric($tid)) {
         $element[$tid]['#attributes']['data-li-tid'] = $tid;
-        $output .= '<li' . drupal_attributes($element[$tid]['#attributes']) . '>';
+        $output .= '<li' . backdrop_attributes($element[$tid]['#attributes']) . '>';
         if ((is_array($element[$tid]['#attributes']['class']) && in_array('has-children', $element[$tid]['#attributes']['class'])) || (isset($element[$tid]['children']) && is_array($element[$tid]['children']))) {
           $output .= '<div class="hitArea"></div>';
         }
         $output .= '<div class="term-line' . (($element[$tid]['checkbox']['#highlight']) ? ' highlightActiveTerm' : '') . '">';
-        $output .= drupal_render($element[$tid]['checkbox']);
+        $output .= backdrop_render($element[$tid]['checkbox']);
 
         $output .= '<div class="term-operations" style="display: none;">';
-        $output .= drupal_render($element[$tid]['operations']);
+        $output .= backdrop_render($element[$tid]['operations']);
         $output .= '</div>';
 
         if (is_array($element[$tid]['weight']) && is_array($element[$tid]['tid'])) {
-          $output .= drupal_render($element[$tid]['weight']);
-          $output .= drupal_render($element[$tid]['tid']);
+          $output .= backdrop_render($element[$tid]['weight']);
+          $output .= backdrop_render($element[$tid]['tid']);
         }
 
         $output .= '</div>';
@@ -1178,8 +1187,8 @@ function theme_taxonomy_manager_tree_elements($variables) {
         // Siblings Pager.
         if (isset($element[$tid]['next_count'])) {
           $output .= '<div class="term-has-more-siblings">';
-          $output .= '<div class="term-next-count">' . t('next') . " " . drupal_render($element[$tid]['next_count']) . '</div>';
-          $output .= drupal_render($element[$tid]['page']);
+          $output .= '<div class="term-next-count">' . t('next') . " " . backdrop_render($element[$tid]['next_count']) . '</div>';
+          $output .= backdrop_render($element[$tid]['page']);
           $output .= '</div>';
         }
 
@@ -1194,7 +1203,7 @@ function theme_taxonomy_manager_tree_elements($variables) {
 
   $output .= "</ul>";
   if (isset($element['language'])) {
-    $output .= drupal_render($element['language']);
+    $output .= backdrop_render($element['language']);
   }
   return $output;
 }
@@ -1216,7 +1225,7 @@ function theme_taxonomy_manager_tree_checkbox($variables) {
     $element['#attributes']['checked'] = 'checked';
   }
   _form_set_class($element, ['form-checkbox']);
-  $output = '<input' . drupal_attributes($element['#attributes']) . ' />';
+  $output = '<input' . backdrop_attributes($element['#attributes']) . ' />';
 
   $title = $element['#title'];
   if (isset($element['#link'])) {
@@ -1253,7 +1262,7 @@ function theme_taxonomy_manager_tree_radio($variables) {
   }
   _form_set_class($element, ['form-radio']);
 
-  $output = '<input' . drupal_attributes($element['#attributes']) . ' />';
+  $output = '<input' . backdrop_attributes($element['#attributes']) . ' />';
 
   $title = $element['#title'];
   if (isset($element['#link'])) {
