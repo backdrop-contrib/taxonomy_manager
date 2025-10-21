@@ -6,7 +6,7 @@
 
   Backdrop.behaviors.TaxonomyManagerHideForm = {
     attach: function (context, settings) {
-      $('#edit-toolbar', context).once('hideForm', function () {
+      $('#edit-tm-toolbar', context).once('hideForm', function () {
         for (var key in settings.hideForm) {
           Backdrop.attachHideForm(settings.hideForm[key].div, settings.hideForm[key].show_button, settings.hideForm[key].hide_button);
         }

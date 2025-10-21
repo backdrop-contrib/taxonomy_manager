@@ -10,8 +10,8 @@
   Backdrop.behaviors.TaxonomyManagerWeights = {
     attach: function (context, settings) {
       var weightSettings = settings.updateWeight || [];
-      if (!$('#edit-toolbar.tm-weights-processed').length) {
-        $('#edit-toolbar').addClass('tm-weights-processed');
+      if (!$('#edit-tm-toolbar.tm-weights-processed').length) {
+        $('#edit-tm-toolbar').addClass('tm-weights-processed');
         termWeightsData['form_token'] = $('input[name=form_token]').val();
         termWeightsData['form_id'] = $('input[name=form_id]').val();
         termWeightsData['weights'] = new Object();

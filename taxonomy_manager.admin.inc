@@ -63,10 +63,7 @@ function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $ti
 
   $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
 
-  $form['#attached']['css'][] = $module_path . 'css/taxonomy_manager.css';
-  $form['#attached']['js'][] = $module_path . 'js/hideForm.js';
-  $form['#attached']['js'][] = $module_path . 'js/updateWeight.js';
-  $form['#attached']['js'][] = $module_path . 'js/termData.js';
+  $form['#attached']['library'][] = ['taxonomy_manager', 'form'];
 
   $form['#attached']['js'][] = [
     'data' => ['termData' => ['url' => url("admin/structure/taxonomy_manager/termdata/edit/" . $voc->machine_name)]],
@@ -120,7 +117,6 @@ function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $ti
     '#suffix' => '</div>',
   ];
 
-  taxonomy_manager_form_voc_jumper($form, $form_state);
   if (_taxonomy_manager_voc_is_empty($voc->machine_name)) {
     $text = t('No terms available');
     $form['text'] = [
@@ -187,12 +183,14 @@ function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $ti
     '#terms_to_highlight' => $tids_to_expand,
   ];
 
-  $form['toolbar'] = [
+  $form['tm_toolbar'] = [
     '#type' => 'fieldset',
     '#title' => t('Toolbar'),
   ];
 
-  $form['toolbar']['weight_up'] = [
+  $form['tm_toolbar']['voc_jump'] = taxonomy_manager_form_voc_jumper([], []);
+
+  $form['tm_toolbar']['weight_up'] = [
     // '#type' => 'button',
     '#attributes' => ['class' => ['taxonomy-manager-buttons']],
     '#value' => t('Up'),
@@ -200,14 +198,14 @@ function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $ti
     '#prefix' => '<div id="taxonomy-manager-toolbar-buttons">',
   ];
 
-  $form['toolbar']['weight-down'] = [
+  $form['tm_toolbar']['weight-down'] = [
     // '#type' => 'button',
     '#attributes' => ['class' => ['taxonomy-manager-buttons']],
     '#value' => t('Down'),
     '#theme' => 'no_submit_button',
   ];
 
-  $form['toolbar']['wrapper'] = [
+  $form['tm_toolbar']['wrapper'] = [
     '#type' => 'markup',
     '#markup' => '<div id="taxonomy-manager-toolbar-throbber"></div><div class="clear"></div>',
     '#weight' => 20,
@@ -338,8 +336,6 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
       'progress' => ['type' => ''],
     ],
     '#weight' => 20,
-    '#prefix' => '<div class="taxonomy-manager-double-tree-operations-buttons">',
-    '#suffix' => '</div>',
   ];
   $form['double-tree']['operations']['move_left'] = [
     '#type' => 'image_button',
@@ -355,8 +351,6 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
       'progress' => ['type' => ''],
     ],
     '#weight' => 20,
-    '#prefix' => '<div class="taxonomy-manager-double-tree-operations-buttons">',
-    '#suffix' => '</div>',
   ];
 
   // Switch operations.
@@ -398,19 +392,20 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
 }
 
 /**
- * Adds a voc jumper menu, if ctools is enabled.
+ * Adds a vocabulary jump menu.
  */
-function taxonomy_manager_form_voc_jumper(&$form, $form_state) {
-  $options = [];
-  foreach (taxonomy_vocabulary_load_multiple() as $voc) {
-    $options[url('admin/structure/taxonomy_manager/voc/' . $voc->machine_name)] = $voc->name;
+function taxonomy_manager_form_voc_jumper($form, $form_state) {
+  $select = [];
+  $vocs = taxonomy_vocabulary_load_multiple(FALSE);
+  foreach ($vocs as $voc) {
+    $select[url('admin/structure/taxonomy_manager/voc/' . $voc->machine_name)] = $voc->name;
   }
-  $settings = [
-    'choose' => t('-- Switch vocabulary --'),
+  $options = [
+    'button' => t('Switch'),
+    'choose' => t('- Switch vocabulary -'),
+    'inline' => TRUE,
   ];
-  // $form = ctools_jump_menu($form, $form_state, $options, $settings);
-  // Attach the JS in case we rebuild the form.
-  $form['#attached']['library'][] = ['system', 'jump-menu'];
+  return system_jump_menu($form, $form_state, $select, $options);
 }
 
 /**
@@ -430,7 +425,7 @@ function taxonomy_manager_search_form(&$form, $voc) {
     'type' => 'setting',
   ];
 
-  $form['toolbar']['search_show'] = [
+  $form['tm_toolbar']['search_show'] = [
     // '#type' => 'button',
     '#attributes' => ['class' => ['taxonomy-manager-buttons', 'search']],
     '#value' => t('Search'),
@@ -504,7 +499,7 @@ function taxonomy_manager_confirm_delete(&$form, $voc) {
     'type' => 'setting',
   ];
 
-  $form['toolbar']['delete_confirm'] = [
+  $form['tm_toolbar']['delete_confirm'] = [
     // '#type' => 'button',
     '#attributes' => ['class' => ['taxonomy-manager-buttons delete']],
     '#value' => t('Delete'),
@@ -559,16 +554,16 @@ function taxonomy_manager_add_form(&$form, $voc, $hide_form = TRUE) {
       'data' => [
         'hideForm' => [
           [
-            'show_button' => 'edit-add-show',
-            'hide_button' => 'edit-add-cancel',
-            'div' => 'edit-add',
+            'show_button' => 'taxonomy-manager--edit-show',
+            'hide_button' => 'taxonomy-manager--edit-cancel',
+            'div' => 'taxonomy-manager--edit-add',
           ],
         ],
       ],
       'type' => 'setting',
     ];
-    $attributes = ['style' => 'display:none;', 'id' => 'edit-add'];
-    $form['toolbar']['add_show'] = [
+    $attributes = ['style' => 'display:none;', 'id' => 'taxonomy-manager--edit-add'];
+    $form['tm_toolbar']['add_show'] = [
       // '#type' => 'button',
       '#attributes' => ['class' => 'taxonomy-manager-buttons add'],
       '#value' => t('Add'),
@@ -662,7 +657,7 @@ function taxonomy_manager_term_merge_form(&$form, $voc) {
 
   $description = t("This operation is based on the Term merge module. Selected terms get merged into the given one. Optionally the selected terms can be retained, otherwise they will be deleted.");
 
-  $form['toolbar']['term_merge_show'] = [
+  $form['tm_toolbar']['term_merge_show'] = [
     // '#type' => 'button',
     '#attributes' => ['class' => ['taxonomy-manager-buttons merge']],
     '#value' => t('Term merge'),
@@ -729,7 +724,7 @@ function taxonomy_manager_move_form(&$form, $voc) {
   $description = t("You can change the parent of one or more selected terms.
       If you leave the autocomplete field empty, the term will be a root term.");
 
-  $form['toolbar']['move_show'] = [
+  $form['tm_toolbar']['move_show'] = [
     // '#type' => 'button',
     '#value' => t('Move'),
     '#attributes' => ['class' => ['taxonomy-manager-buttons move']],
@@ -792,7 +787,7 @@ function taxonomy_manager_export_form(&$form, &$form_state, $voc) {
     'type' => 'setting',
   ];
 
-  $form['toolbar']['export_show'] = [
+  $form['tm_toolbar']['export_show'] = [
     // '#type' => 'button',
     '#attributes' => ['class' => ['taxonomy-manager-buttons export']],
     '#value' => t('Export'),
@@ -916,7 +911,7 @@ function taxonomy_manager_double_tree_settings_form(&$form, $voc) {
     'type' => 'setting',
   ];
 
-  $form['toolbar']['double_tree_show'] = [
+  $form['tm_toolbar']['double_tree_show'] = [
     // '#type' => 'button',
     '#attributes' => ['class' => ['taxonomy-manager-buttons double-tree']],
     '#value' => t('Double Tree'),
@@ -1940,7 +1935,7 @@ function taxonomy_manager_settings($form) {
 function taxonomy_manager_term_data_form_ajax_callback($form, $form_state) {
   $commands = [];
   $commands[] = ajax_command_insert(NULL, backdrop_render($form['term_data']));
-  $commands[] = ajax_command_after('#term-data-close', theme('status_messages'));
+  $commands[] = ajax_command_after('#edit-tm-toolbar', theme('status_messages'));
 
   // Update tree if necessary.
   if (isset($form_state['values']['tree-update'])) {
@@ -2273,7 +2268,7 @@ function taxonomy_manager_term_data_form_submit_translation_remove($form, &$form
  */
 function taxonomy_manager_double_tree_ajax_callback($form, $form_state) {
   $commands = [];
-  $commands[] = ajax_command_prepend(NULL, theme('status_messages'));
+  $commands[] = ajax_command_after('#edit-tm-toolbar', theme('status_messages'));
   if ($form_state['values']['double_tree_values']['update_tree_left']) {
     $commands[] = ajax_command_insert('#taxonomy-manager .form-item-taxonomy-manager-tree', backdrop_render($form['taxonomy']['manager']['tree']));
   }

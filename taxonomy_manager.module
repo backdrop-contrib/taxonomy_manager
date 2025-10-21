@@ -23,6 +23,50 @@ function taxonomy_manager_config_info() {
 }
 
 /**
+ * Implements hook_library_info().
+ */
+function taxonomy_manager_library_info() {
+  $module_path = backdrop_get_path('module', 'taxonomy_manager');
+  $info = system_get_info('module', 'taxonomy_manager');
+  $libraries = [
+    'base' => [
+      'title' => 'Taxonomy Manager Base',
+      'version' => $info['version'],
+      'css' => [
+        $module_path . '/css/taxonomy_manager.css' => [],
+      ],
+      'icons' => [
+        'trash',
+      ],
+    ],
+    'tree' => [
+      'title' => 'Taxonomy Manager Tree',
+      'version' => $info['version'],
+      'js' => [
+        $module_path . '/js/tree.js' => [],
+      ],
+      'dependencies' => [
+        ['taxonomy_manager', 'base'],
+        ['taxonomy_manager', 'form'],
+      ],
+    ],
+    'form' => [
+      'title' => 'Taxonomy Manager Form',
+      'version' => $info['version'],
+      'js' => [
+        $module_path . '/js/hideForm.js' => [],
+        $module_path . '/js/updateWeight.js' => [],
+        $module_path . '/js/termData.js' => [],
+      ],
+      'dependencies' => [
+        ['taxonomy_manager', 'base'],
+      ],
+    ],
+  ];
+  return $libraries;
+}
+
+/**
  * Implements hook_menu().
  */
 function taxonomy_manager_menu() {
@@ -325,8 +369,7 @@ function taxonomy_manager_tree_process_elements($element) {
 
   if (!$element['#siblings_page'] && !in_array($id, $_taxonomy_manager_existing_ids)) {
     $_taxonomy_manager_existing_ids[$id] = $id;
-    backdrop_add_css($module_path . 'css/taxonomy_manager.css');
-    backdrop_add_js($module_path . 'js/tree.js');
+    backdrop_add_library('taxonomy_manager', 'tree');
 
     backdrop_add_js([
       'siblingsForm' => [
