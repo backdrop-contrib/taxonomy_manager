@@ -21,7 +21,6 @@
         if (!$('#taxonomy-manager-toolbar-throbber.tm-processed').length) {
           $('#taxonomy-manager-toolbar-throbber').addClass('tm-processed');
           Backdrop.attachThrobber();
-          Backdrop.attachResizeableTreeDiv();
           Backdrop.attachGlobalSelectAll();
         }
       }
@@ -432,34 +431,6 @@
     throbber.ajaxError(function () {
       alert("An AJAX error occurred. Reload the page and check your logs.");
       $(this).hide();
-    });
-  }
-
-  /**
-   * makes the div resizeable
-   */
-  Backdrop.attachResizeableTreeDiv = function () {
-    $('img.div-grippie').each(function () {
-      var staticOffset = null;
-      var div = $(this).parents("fieldset").parent();
-      $(this).on('mousedown', startDrag);
-
-      function startDrag(e) {
-        staticOffset = div.width() - e.pageX;
-        div.css('opacity', 0.5);
-        $(document).on('mousemove', performDrag).on('mouseup', endDrag);
-        return false;
-      }
-
-      function performDrag(e) {
-        div.width(Math.max(200, staticOffset + e.pageX) + 'px');
-        return false;
-      }
-
-      function endDrag(e) {
-        $(document).off("mousemove", performDrag).off("mouseup", endDrag);
-        div.css('opacity', 1);
-      }
     });
   }
 

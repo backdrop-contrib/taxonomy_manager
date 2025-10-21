@@ -20,7 +20,7 @@
 
 #taxonomy-manager-double-tree-form fieldset,
 #taxonomy-manager-form fieldset {
-  margin: 0.5em 0;
+  margin: 1rem 0 2rem 0;
 }
 
 #taxonomy-manager-double-tree-form .left,
@@ -31,7 +31,6 @@
 #taxonomy2-manager-tree-outer-div,
 #taxonomy-manager-tree-outer-div {
   overflow: auto;
-  width: 46%;
 }
 
 #taxonomy2-manager-tree-outer-div fieldset,
@@ -55,6 +54,15 @@
 #taxonomy2-manager-tree-wrapper,
 #taxonomy-manager-tree-wrapper {
   margin-top: 0em;
+}
+
+#taxonomy-manager {
+  display: flex;
+  gap: 2rem;
+
+  > div {
+    flex-basis: 50%;
+  }
 }
 
 /* address .treeview additional with #taxonomy-manager to make it compatible with the admin module */
@@ -377,26 +385,11 @@ fieldset#edit-term-merge {
  * Term Data Form.
  */
 
-.term-data-overlay {
-  position: absolute;
-  left: 280px;
-  top: 100px;
-  width: 500px;
-  z-index: 100;
-  background: #fff;
+.term-data-content {
 }
 
-.term-data-overlay fieldset {
+.term-data-content fieldset {
   border-width: 5px;
-}
-
-.term-data-overlay legend span {
-  cursor: move;
-  background-image: url(../images/move-small.png);
-  background-repeat: no-repeat;
-  background-position: 8px 3px;
-  padding-left: 24px;
-  line-height: 150%;
 }
 
 #term-data-close {

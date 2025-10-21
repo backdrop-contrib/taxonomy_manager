@@ -167,15 +167,6 @@ function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $ti
     }
   }
 
-  $form['taxonomy']['manager']['top']['size'] = [
-    '#markup' => '<div class="taxonomy-manager-tree-size">' . theme("image", [
-      'path' => $module_path . "images/grippie.png",
-      'alt' => t("Resize tree"),
-      'title' => t("Resize tree"),
-      'attributes' => ['class' => "div-grippie"],
-    ]) . '</div>',
-  ];
-
   if (isset($form_state['values']['double_tree_values']['left_tree_expand_terms']) && count($form_state['values']['double_tree_values']['left_tree_expand_terms'])) {
     $tids_to_expand = $form_state['values']['double_tree_values']['left_tree_expand_terms'];
   }
@@ -310,15 +301,6 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
       ];
     }
   }
-
-  $form['taxonomy2']['manager']['top']['size'] = [
-    '#markup' => '<div class="taxonomy-manager-tree-size">' . theme("image", [
-      'path' => $module_path . "images/grippie.png",
-      'alt' => t("Resize tree"),
-      'title' => t("Resize tree"),
-      'attributes' => ['class' => "div-grippie"],
-    ]) . '</div>',
-  ];
 
   if (isset($form_state['values']['double_tree_values']['right_tree_expand_terms']) && count($form_state['values']['double_tree_values']['right_tree_expand_terms'])) {
     $tids_to_expand = $form_state['values']['double_tree_values']['right_tree_expand_terms'];
@@ -1021,10 +1003,6 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vocabulary
     $form['term_data']['parents'] = _taxonomy_manager_form_term_data_parents($term);
     $form['term_data']['parents']['#weight'] = '52';
 
-    $form['term_data']['close'] = [
-      '#markup' => '<div id="term-data-close"><span title="' . t('Close') . '">&nbsp;&nbsp;&nbsp;&nbsp;</span></div>',
-      '#weight' => -100,
-    ];
     $link_img = theme("image", [
       'path' => $module_path . "images/link-small.png",
       'alt' => t("link to term page"),
@@ -3187,11 +3165,11 @@ function theme_taxonomy_manager_form($variables) {
   $term_data = backdrop_render($form['term_data']);
   $top = backdrop_render_children($form);
   $output = $top . $pager;
-  $output .= '<div id="taxonomy-manager" class="admin clear-block">';
-  $output .= '<div id="taxonomy-manager-tree-outer-div" class="left clear-block">';
+  $output .= '<div id="taxonomy-manager">';
+  $output .= '<div id="taxonomy-manager-tree-outer-div">';
   $output .= $tree;
   $output .= '</div>';
-  $output .= '<div id="taxonomy-term-data" class="right clear-block">';
+  $output .= '<div id="taxonomy-term-data">';
   $output .= $term_data;
   $output .= '</div>';
   $output .= '</div>';
@@ -3223,7 +3201,7 @@ function theme_taxonomy_manager_double_tree_form($variables) {
   $output .= '<div id="taxonomy2-manager-tree-outer-div" class="left clear-block">';
   $output .= $tree2;
   $output .= '</div>';
-  $output .= '<div id="taxonomy-term-data" class="term-data-overlay">';
+  $output .= '<div id="taxonomy-term-data" class="term-data-content">';
   $output .= $term_data;
   $output .= '</div>';
   $output .= '</div>';
