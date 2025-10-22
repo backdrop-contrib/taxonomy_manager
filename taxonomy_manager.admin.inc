@@ -43,10 +43,11 @@ function taxonomy_manager_voc_list() {
  * Defines forms for taxonomy manager interface.
  *
  * @param TaxonomyVocabulary $voc
- * @param $tid
- *   a term id, if not 0, displays term editing from for given tid on right side
- * @param $search_string
- *   a string to filter root level terms
+ *   A vocabulary object.
+ * @param int $tid
+ *   A term id, if not 0, displays term editing form for given tid on right side.
+ * @param string $filter
+ *   A string to filter root level terms.
  */
 function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $tid = 0, $filter = NULL) {
   // Check for confirmation forms.
@@ -554,15 +555,15 @@ function taxonomy_manager_add_form(&$form, $voc, $hide_form = TRUE) {
       'data' => [
         'hideForm' => [
           [
-            'show_button' => 'taxonomy-manager--edit-show',
-            'hide_button' => 'taxonomy-manager--edit-cancel',
-            'div' => 'taxonomy-manager--edit-add',
+            'show_button' => 'edit-add-show',
+            'hide_button' => 'edit-add-cancel',
+            'div' => 'edit-add',
           ],
         ],
       ],
       'type' => 'setting',
     ];
-    $attributes = ['style' => 'display:none;', 'id' => 'taxonomy-manager--edit-add'];
+    $attributes = ['style' => 'display:none;', 'id' => 'edit-add'];
     $form['tm_toolbar']['add_show'] = [
       // '#type' => 'button',
       '#attributes' => ['class' => 'taxonomy-manager-buttons add'],
