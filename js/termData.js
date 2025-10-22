@@ -104,38 +104,6 @@
       Backdrop.loadTermDataForm(tid, true);
       return false;
     });
-
-    $(this.div).find("legend").each(function () {
-      var staticOffsetX, staticOffsetY = null;
-      var left, top = 0;
-      var div = termdata.div;
-      var pos = $(div).position();
-      $(this).on('mousedown', startDrag);
-
-      function startDrag(e) {
-        if (staticOffsetX == null && staticOffsetY == null) {
-          staticOffsetX = e.pageX;
-          staticOffsetY = e.pageY;
-        }
-        $(document).on('mousemove', performDrag).on('mouseup', endDrag);
-        return false;
-      }
-
-      function performDrag(e) {
-        left = e.pageX - staticOffsetX;
-        top = e.pageY - staticOffsetY;
-        $(div).css({
-          position: "absolute",
-          "left": pos.left + left + "px",
-          "top": pos.top + top + "px"
-        });
-        return false;
-      }
-
-      function endDrag(e) {
-        $(document).off("mousemove", performDrag).off("mouseup", endDrag);
-      }
-    });
   }
 
   /**

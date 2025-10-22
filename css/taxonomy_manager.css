@@ -312,33 +312,6 @@ fieldset#edit-term-merge {
  * Term Data Form.
  */
 
-.term-data-content {
-}
-
-.term-data-content fieldset {
-  border-width: 5px;
-}
-
-#term-data-close {
-  padding-top: 8px;
-  margin: 0;
-  text-align: right;
-  line-height: 100%;
-}
-
-#term-data-close span {
-  text-decoration: none;
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-image: url(../images/dialog-cancel-small.png);
-  cursor: pointer;
-}
-
-#term-data-close span:hover {
-  background-image: url(../images/dialog-cancel-small-hover.png);
-}
-
 td.term-data-autocomplete-add,
 td.taxonomy-term-data-operations {
   text-align: center;
