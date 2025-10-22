@@ -674,7 +674,7 @@ function taxonomy_manager_term_is_root($tid) {
 function taxonomy_manager_get_partial_tree($path, $depth = 0) {
   $tree = [];
   $root_term = $path[$depth];
-  $children = taxonomy_get_children($root_term->tid);
+  $children = taxonomy_term_load_children($root_term->tid);
   if (isset($path[++$depth])) {
     $next_term = $path[$depth];
   }

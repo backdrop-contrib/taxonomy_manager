@@ -2167,19 +2167,15 @@ function taxonomy_manager_term_data_form_validate_parents_remove($form, &$form_s
 function taxonomy_manager_term_data_form_submit_parents_remove($form, &$form_state) {
   $term = taxonomy_term_load($form_state['values']['tid']);
 
-  $parent = $form_state['values']['remove_parent_tid'];
+  $parent_to_remove = $form_state['values']['remove_parent_tid'];
   $parents = taxonomy_term_load_parents($term->tid);
-
-  if (!isset($term->parent)) {
-    $term->parent = [];
-  }
 
   // Ensure that a term has a least parent 0.
   if (count($parents) == 1) {
-    $term->parent[] = 0;
+    $parents[0] = 0;
   }
 
-  $term->parent = array_diff($term->parent, [$parent]);
+  $term->parent = array_diff(array_keys($parents), [$parent_to_remove]);
 
   // Executes hooks and clears caches.
   taxonomy_term_save($term);
@@ -2706,7 +2702,7 @@ function taxonomy_manager_delete_terms($tids, $options = []) {
   while (count($tids) > 0) {
     $orphans = [];
     foreach ($tids as $tid) {
-      if ($children = taxonomy_get_children($tid)) {
+      if ($children = taxonomy_term_load_children($tid)) {
         foreach ($children as $child) {
           $parents = taxonomy_term_load_parents($child->tid);
           if ($options['delete_orphans']) {
