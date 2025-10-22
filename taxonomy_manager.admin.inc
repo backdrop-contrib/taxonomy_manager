@@ -1000,18 +1000,30 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vocabulary
 
     $form['term_data']['description']['#rows'] = 3;
 
-    // $form['term_data']['weight'] = $form['term_data']['relations']['weight'];
-    $form['term_data']['relations']['parent']['#access'] = FALSE;
     $form['term_data']['actions']['#access'] = FALSE;
+    $form['term_data']['relations']['parent']['#access'] = FALSE;
 
     $form['term_data']['relations']['parents'] = _taxonomy_manager_form_term_data_parents($term);
     $form['term_data']['relations']['parents']['#weight'] = '35';
 
-    $form['term_data']['vocabulary'] = ['#type' => 'hidden', '#value' => $term->vocabulary];
+    $form['term_data']['vocabulary'] = [
+      '#type' => 'hidden',
+      '#value' => $term->vocabulary,
+    ];
     $form['term_data']['tid'] = ['#type' => 'hidden', '#value' => $tid];
 
     $form['term_data']['path'] = path_form_element($term);
     $form['term_data']['path']['alias']['#description'] = t("Optionally specify an alternative URL by which this term can be accessed. Use a relative path and don't add a trailing slash or the URL alias won't work.");
+    $current_path = 'admin/structure/taxonomy_manager/voc/' . $term->vocabulary;
+    $form['term_data']['redirect']['actions']['#links']['add']['query']['destination'] = $current_path;
+    $form['term_data']['redirect']['actions']['#links']['add']['attributes'] = [
+      'data-dialog' => 'true',
+      'data-dialog-options' => json_encode([
+        'width' => 700,
+        'dialogClass' => 'taxonomy-manager',
+      ]),
+      'class' => ['use-ajax'],
+    ];
 
     // i18n integration.
     if (module_exists('i18n_taxonomy')) {
