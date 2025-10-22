@@ -309,7 +309,7 @@ function taxonomy_manager_taxonomy2_manager_tree_link($term) {
  * using the tree within an other element and don't want that both are
  * internally required, because it might cause that error messages are shown
  * twice (see content_taxonomy_tree)
- *   #language lang code if i18n is enabled and multilingual vocabulary
+ *   #langcode lang code if i18n is enabled and multilingual vocabulary
  *
  * defining term operations:
  *   to add values (operations,..) to each term, add a function, which return a
@@ -343,7 +343,7 @@ function taxonomy_manager_element_info() {
     '#search_string' => '',
     '#terms_to_expand' => [],
     '#terms_to_highlight' => [],
-    '#language' => NULL,
+    '#langcode' => NULL,
     '#pager' => FALSE,
   ];
 
@@ -408,7 +408,7 @@ function taxonomy_manager_tree_process_elements($element) {
   }
 
   $element['#elements'] = [];
-  $tree = _taxonomy_manager_tree_get_item($element['#vocabulary_name'], $element['#parent'], $element['#pager'], $element['#siblings_page'], $element['#search_string'], $element['#language']);
+  $tree = _taxonomy_manager_tree_get_item($element['#vocabulary_name'], $element['#parent'], $element['#pager'], $element['#siblings_page'], $element['#search_string'], $element['#langcode']);
   if (count($tree)) {
     if ($element['#pager'] && !($element['#parent'] || $element['#siblings_page'])) {
       $element['pager'] = ['#value' => theme('pager')];
@@ -429,10 +429,10 @@ function taxonomy_manager_tree_process_elements($element) {
       $terms_to_expand = taxonomy_manager_tree_get_terms_to_expand($tree, $element['#default_value'], $element['#multiple']);
     }
 
-    if (!empty($element['#language'])) {
-      $element['#elements']['language'] = [
+    if (!empty($element['#langcode'])) {
+      $element['#elements']['langcode'] = [
         '#type' => 'hidden',
-        '#value' => $element['#language'],
+        '#value' => $element['#langcode'],
         '#attributes' => [
           'class' => 'tree-lang',
         ],
@@ -521,10 +521,10 @@ function _taxonomy_manager_tree_get_translated_item($vocabulary_name, $parent = 
     $page_size = config_get('taxonomy_manager.settings', 'pager_tree_page_size');
     if ($parent || $siblings_page) {
       $start = ($siblings_page - 1) * $page_size;
-      $result = db_query_range("SELECT t.* FROM {taxonomy_term_data} t INNER JOIN {taxonomy_term_hierarchy} h ON t.tid = h.tid WHERE vocabulary = :vocabulary_name AND h.parent = :parent AND t.language = :language ORDER BY t.weight, t.name", $start, $page_size, [
+      $result = db_query_range("SELECT t.* FROM {taxonomy_term_data} t INNER JOIN {taxonomy_term_hierarchy} h ON t.tid = h.tid WHERE vocabulary = :vocabulary_name AND h.parent = :parent AND t.langcode = :langcode ORDER BY t.weight, t.name", $start, $page_size, [
         ':vocabulary_name' => $vocabulary_name,
         ':parent' => $parent,
-        ':language' => $language_code,
+        ':langcode' => $language_code,
       ]);
     }
     else {
@@ -532,7 +532,7 @@ function _taxonomy_manager_tree_get_translated_item($vocabulary_name, $parent = 
       $query->fields('t');
       $table_alias = $query->join('taxonomy_term_hierarchy', 'h', 't.tid = h.tid AND h.parent = 0');
       $query->condition('t.vocabulary', $vocabulary_name)
-        ->condition('t.language', $language_code)
+        ->condition('t.langcode', $language_code)
         ->orderBy('t.weight', 'ASC')
         ->orderBy('t.name', 'ASC')
         ->limit($page_size);
@@ -969,10 +969,10 @@ function taxonomy_manager_tree_build_child_form($tree_id, $vocabulary_name, $par
   }
 
   if (count($tids) == 1) {
-    $language = _taxonomy_manager_term_get_lang($tids[0]);
+    $langcode = _taxonomy_manager_term_get_langcode($tids[0]);
   }
   else {
-    $language = $params['language'];
+    $langcode = $params['langcode'];
   }
 
   $child_form = [
@@ -980,7 +980,7 @@ function taxonomy_manager_tree_build_child_form($tree_id, $vocabulary_name, $par
     '#vocabulary_name' => $vocabulary_name,
     '#parent' => $parent,
     '#pager' => TRUE,
-    '#language' => $language,
+    '#langcode' => $langcode,
     '#terms_to_expand' => $tids,
     '#siblings_page' => 1,
   ];
@@ -1031,7 +1031,7 @@ function taxonomy_manager_tree_build_siblings_form($tree_id, $page, $prev_tid, $
     '#parent' => $parent,
     '#pager' => TRUE,
     '#siblings_page' => $page + 1,
-    '#language' => $params['language'],
+    '#langcode' => $params['langcode'],
   ];
 
   $operations_callback = 'taxonomy_manager_' . str_replace('-', '_', $tree_id) . '_operations';
@@ -1140,7 +1140,7 @@ function _taxonomy_manager_tree_term_valid($tid, $vocabulary_name) {
  *
  * @param $form_values
  *
- * @return an array with ids of selected terms
+ * @return array with ids of selected terms
  */
 function _taxonomy_manager_tree_get_selected_terms($form_values, &$direct_parents = [], $direct_parent = 0) {
   $tids = [];
@@ -1161,13 +1161,13 @@ function _taxonomy_manager_tree_get_selected_terms($form_values, &$direct_parent
 }
 
 /**
- * Returns language of a term (multilingual voc), if i18ntaxonomy enabled.
+ * Returns langcode of a term (multilingual voc), if i18ntaxonomy enabled.
  */
-function _taxonomy_manager_term_get_lang($tid) {
+function _taxonomy_manager_term_get_langcode($tid) {
   if (module_exists('i18n_taxonomy')) {
     $term = taxonomy_term_load($tid);
-    if ($term && isset($term->language)) {
-      return $term->language;
+    if ($term && isset($term->langcode)) {
+      return $term->langcode;
     }
   }
   return LANGUAGE_NONE;
@@ -1245,8 +1245,8 @@ function theme_taxonomy_manager_tree_elements($variables) {
   }
 
   $output .= "</ul>";
-  if (isset($element['language'])) {
-    $output .= backdrop_render($element['language']);
+  if (isset($element['langcode'])) {
+    $output .= backdrop_render($element['langcode']);
   }
   return $output;
 }

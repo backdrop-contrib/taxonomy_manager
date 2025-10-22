@@ -145,19 +145,19 @@ function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $ti
   if (module_exists('i18n_taxonomy')) {
     if (i18n_taxonomy_vocabulary_mode($voc->machine_name, I18N_MODE_TRANSLATE)) {
       if ($tid) {
-        $language = _taxonomy_manager_term_get_lang($tid);
+        $langcode = _taxonomy_manager_term_get_langcode($tid);
       }
       else {
-        $language = language_default()->language;
+        $langcode = language_default()->langcode;
       }
-      $form['taxonomy']['manager']['top']['language'] = [
+      $form['taxonomy']['manager']['top']['langcode'] = [
         '#type' => 'select',
         '#title' => t('Language'),
-        '#default_value' => $language,
+        '#default_value' => $langcode,
         '#options' => [
           '' => t('All'),
           'no language' => t('no language'),
-        ] + locale_language_list('name'),
+        ] + language_list(FALSE, TRUE, TRUE),
         '#attributes' => ['class' => ['language-selector']],
       ];
     }
@@ -178,7 +178,7 @@ function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $ti
     '#vocabulary_name' => $voc->machine_name,
     '#pager' => TRUE,
     '#search_string' => ($tid) ? NULL : $filter,
-    '#language' => $language ?? '',
+    '#langcode' => $langcode ?? '',
     '#terms_to_expand' => $tids_to_expand,
     '#terms_to_highlight' => $tids_to_expand,
   ];
@@ -282,19 +282,19 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
   if (module_exists('i18n_taxonomy')) {
     if (i18n_taxonomy_vocabulary_mode($voc2->machine_name, I18N_MODE_TRANSLATE)) {
       if ($tid) {
-        $language = _taxonomy_manager_term_get_lang($tid);
+        $langcode = _taxonomy_manager_term_get_langcode($tid);
       }
       else {
-        $language = language_default()->language;
+        $langcode = language_default()->langcode;
       }
-      $form['taxonomy2']['manager']['top']['language'] = [
+      $form['taxonomy2']['manager']['top']['langcode'] = [
         '#type' => 'select',
         '#title' => t('Language'),
-        '#default_value' => $language,
+        '#default_value' => $langcode,
         '#options' => [
           '' => t('All'),
           'no language' => t('no language'),
-        ] + locale_language_list('name'),
+        ] + language_list(FALSE, TRUE, TRUE),
         '#attributes' => ['class' => ['language-selector']],
       ];
     }
@@ -312,7 +312,7 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
     '#vocabulary_name' => $voc2->machine_name,
     '#pager' => TRUE,
     '#search_string' => ($tid) ? NULL : $filter,
-    '#language' => $language ?? '',
+    '#langcode' => $langcode ?? '',
     // @todo check if term coming through ajax
     '#terms_to_expand' => $tids_to_expand,
     '#terms_to_highlight' => $tids_to_expand,
@@ -1038,12 +1038,12 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vocabulary
         $form['term_data']['translations'] = _taxonomy_manager_form_term_data_translations($term);
         $form['term_data']['translations']['#weight'] = '50';
 
-        $form['term_data']['language'] = [
+        $form['term_data']['langcode'] = [
           '#type' => 'select',
           '#title' => t('Language'),
           '#description' => t('This term belongs to a multilingual vocabulary. You can set a language for it.'),
-          '#default_value' => $term->language,
-          '#options' => locale_language_list('name'),
+          '#default_value' => $term->langcode,
+          '#options' => language_list(FALSE, TRUE, TRUE),
         ];
       }
     }
@@ -1077,9 +1077,9 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vocabulary
 function _taxonomy_manager_term_data_form_filter_file_fields(&$form) {
   foreach (element_children($form['term_data']) as $key) {
     $field = &$form['term_data'][$key];
-    if (isset($field['#type']) && $field['#type'] == 'container' && isset($field['#language']) && isset($field[$field['#language']])) {
-      foreach (element_children($field[$field['#language']]) as $delta) {
-        $element = &$field[$field['#language']][$delta];
+    if (isset($field['#type']) && $field['#type'] == 'container' && isset($field['#langcode']) && isset($field[$field['#langcode']])) {
+      foreach (element_children($field[$field['#langcode']]) as $delta) {
+        $element = &$field[$field['#langcode']][$delta];
         if (isset($element['#type']) && $element['#type'] == "managed_file") {
           $form['term_data']['file_field_info'] = [
             '#markup' => '<div class="term-data-form-file-field-info">' . t('Edit file fields <a href="!url" target="_blank">here</a>.', ['!url' => url('taxonomy/term/' . $form['term_data']['#term']['tid'] . '/edit')]) . '</div>',
@@ -1176,7 +1176,7 @@ function _taxonomy_manager_form_term_data_parents($term) {
  */
 function _taxonomy_manager_form_term_data_translations($term) {
   $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
-  $languages = locale_language_list('name');
+  $languages = language_list(FALSE, TRUE, TRUE);
 
   $form['#tree'] = TRUE;
   $form['#theme'] = 'taxonomy_manager_term_data_extra';
@@ -1198,9 +1198,9 @@ function _taxonomy_manager_form_term_data_translations($term) {
             '#tree' => TRUE,
           ];
           $form['data'][$translation->tid][] = [
-            '#markup' => check_plain($languages[$translation->language]),
+            '#markup' => check_plain($languages[$translation->langcode]),
             '#row-class' => 'taxonomy-term-data-language',
-            '#row-id' => 'term-' . $translation->language,
+            '#row-id' => 'term-' . $translation->langcode,
             '#tree' => TRUE,
           ];
           $form['data'][$translation->tid][0]['tid'] = [
@@ -1236,8 +1236,8 @@ function _taxonomy_manager_form_term_data_translations($term) {
     '#size' => 35,
   ];
   // Translations have a different language than the original term.
-  unset($languages[$term->language]);
-  $form['op']['language'] = [
+  unset($languages[$term->langcode]);
+  $form['op']['langcode'] = [
     '#type' => 'select',
     '#options' => $languages,
   ];
@@ -1271,7 +1271,7 @@ function taxonomy_manager_term_data_form_entity_translation(&$form, $term) {
     !empty($term->name_field)) {
 
     $languages = language_list();
-    $source_language = $term->translations->original;
+    $source_langcode = $term->translations->original;
 
     // Disable the original name_field forms.
     $form['term_data']['name_field']['#access'] = FALSE;
@@ -1281,7 +1281,8 @@ function taxonomy_manager_term_data_form_entity_translation(&$form, $term) {
       '#weight' => -100,
     ];
     foreach ($languages as $language) {
-      $translation = $term->translations->data[$language->language] ?? FALSE;
+      $langcode = $language->langcode;
+      $translation = $term->translations->data[$langcode] ?? FALSE;
 
       // Determine the access for each translation.
       if ($translation) {
@@ -1290,22 +1291,22 @@ function taxonomy_manager_term_data_form_entity_translation(&$form, $term) {
       else {
         $access = (user_access('translate any entity') || user_access('translate taxonomy_term entities'));
       }
-      if (entity_translation_workflow_enabled() && $source_language == $language->language) {
+      if (entity_translation_workflow_enabled() && $source_langcode == $langcode) {
         $access = user_access('edit original values');
       }
 
-      $default_value = $term->name_field[$language->language][0]['value'] ?? '';
-      $name_field_form['name'][$language->language] = [
+      $default_value = $term->name_field[$langcode][0]['value'] ?? '';
+      $name_field_form['name'][$langcode] = [
         '#type' => 'textfield',
         '#default_value' => !empty($default_value) ? $default_value : '',
-        '#title' => t('Name (@language)', ['@language' => $language->name]),
+        '#title' => t('Name (@langcode)', ['@langcode' => $langcode]),
         '#required' => !empty($translation) ? TRUE : FALSE,
         '#access' => $access,
       ];
 
-      if ($source_language == $language->language) {
-        $name_field_form['name'][$language->language]['#title'] .= ' - ' . t('Source language');
-        $name_field_form['name'][$language->language]['#weight'] = -1;
+      if ($source_langcode == $langcode) {
+        $name_field_form['name'][$langcode]['#title'] .= ' - ' . t('Source language');
+        $name_field_form['name'][$langcode]['#weight'] = -1;
       }
       if (module_exists('pathauto')) {
         // Option to generate path aliases.
@@ -1392,7 +1393,7 @@ function taxonomy_manager_form_submit($form, &$form_state) {
 
   $include_synonyms = FALSE;
   $selected_tids = [];
-  $language = "";
+  $langcode = "";
 
   // @todo
   /*if ($form_state['values']['search']['options']['synonyms']) {
@@ -1402,10 +1403,10 @@ function taxonomy_manager_form_submit($form, &$form_state) {
     $selected_tids = $form_state['values']['taxonomy']['manager']['tree']['selected_terms'];
   }
   if (isset($form_state['values']['search']['options']['language'])) {
-    $language = $form_state['values']['taxonomy']['manager']['top']['language'];
+    $langcode = $form_state['values']['taxonomy']['manager']['top']['langcode'];
   }
 
-  $terms = taxonomy_manager_autocomplete_search_terms($search_string, $voc->machine_name, $include_synonyms, $selected_tids, $language);
+  $terms = taxonomy_manager_autocomplete_search_terms($search_string, $voc->machine_name, $include_synonyms, $selected_tids, $langcode);
   if (count($terms) == 1) {
     $tid = $terms[0];
     backdrop_set_message(t("Your search string matches exactly one term"));
@@ -1420,7 +1421,7 @@ function taxonomy_manager_form_submit($form, &$form_state) {
         $parents[] = check_plain($parent->name);
       }
       $parent_text = count($parents) ? implode(' | ', $parents) . " › " : "";
-      $matched_text_list[] = $parent_text . l($matched_term->name, $url_prefix . '/' . $matched_term->tid, ['attributes' => ['title' => taxonomy_manager_tree_term_extra_info($matched_term)]]) . " (" . $matched_term->tid . (!empty($matched_term->language) ? '-' . check_plain($matched_term->language) : '') . ")";
+      $matched_text_list[] = $parent_text . l($matched_term->name, $url_prefix . '/' . $matched_term->tid, ['attributes' => ['title' => taxonomy_manager_tree_term_extra_info($matched_term)]]) . " (" . $matched_term->tid . (!empty($matched_term->langcode) ? '-' . check_plain($matched_term->langcode) : '') . ")";
     }
     form_set_value($form, ['searched_terms' => $terms], $form_state);
     backdrop_set_message(t("Your search string matches !count terms:", ['!count' => count($terms)]) . theme('item_list', ['items' => $matched_text_list]));
@@ -1452,13 +1453,13 @@ function taxonomy_manager_double_tree_form_submit($form, &$form_state) {
  */
 function taxonomy_manager_form_add_submit($form, &$form_state) {
   $parents = $form_state['values']['taxonomy']['manager']['tree']['selected_terms'] ?? [];
-  $lang = $form_state['values']['taxonomy']['manager']['top']['language'] ?? "";
+  $langcode = $form_state['values']['taxonomy']['manager']['top']['langcode'] ?? "";
   $term_names_too_long = [];
   $arguments = [
     $form_state['values']['add']['mass_add'],
     $form_state['values']['voc']->machine_name,
     $parents,
-    $lang,
+    $langcode,
     &$term_names_too_long,
   ];
   if (isset($form_state['values']['add']['add_with_uuid'])) {
@@ -1469,8 +1470,8 @@ function taxonomy_manager_form_add_submit($form, &$form_state) {
   foreach ($new_terms as $term) {
     $term_names[] = $term->name;
   }
-  if (module_exists('i18n_taxonomy') && !empty($lang) && i18n_taxonomy_vocabulary_mode($form_state['values']['voc']->machine_name, I18N_MODE_TRANSLATE)) {
-    backdrop_set_message(t("Saving terms to language @lang", ['@lang' => locale_language_name($form_state['values']['taxonomy']['manager']['top']['language'])]));
+  if (module_exists('i18n_taxonomy') && !empty($langcode) && i18n_taxonomy_vocabulary_mode($form_state['values']['voc']->machine_name, I18N_MODE_TRANSLATE)) {
+    backdrop_set_message(t("Saving terms to language @lang", ['@lang' => language_name($form_state['values']['taxonomy']['manager']['top']['langcode'])]));
   }
   if (count($term_names_too_long)) {
     backdrop_set_message(t("Following term names were too long and truncated to 255 characters: %names.", ['%names' => implode(', ', $term_names_too_long)]), 'warning');
@@ -1490,7 +1491,7 @@ function taxonomy_manager_form_add_submit($form, &$form_state) {
  *   The vocabulary id.
  * @param array|int $parents
  *   An array of parent term ids for the new inserted terms. Can be 0.
- * @param $lang
+ * @param $langcode
  *   The i18n language, if i18n exists.
  * @param $term_names_too_long
  *   Return value that is used to indicate that some term names were too long
@@ -1500,7 +1501,7 @@ function taxonomy_manager_form_add_submit($form, &$form_state) {
  *
  * @return An array of the newly inserted term objects
  */
-function taxonomy_manager_mass_add_terms($input, $vocabulary_name, $parents, $lang = "", &$term_names_too_long = [], $add_with_uuid = FALSE) {
+function taxonomy_manager_mass_add_terms($input, $vocabulary_name, $parents, $langcode = "", &$term_names_too_long = [], $add_with_uuid = FALSE) {
   $new_terms = [];
   $terms = explode("\n", str_replace("\r", '', $input));
   $parents = (!empty($parents) && is_array($parents)) ? $parents : [0];
@@ -1548,8 +1549,8 @@ function taxonomy_manager_mass_add_terms($input, $vocabulary_name, $parents, $la
     $term->name = $name;
     $term->vocabulary = $vocabulary_name;
     $term->parent = $current_parents;
-    if (module_exists('i18n_taxonomy') && !empty($lang) && i18n_taxonomy_vocabulary_mode($vocabulary_name, I18N_MODE_TRANSLATE)) {
-      $term->language = $lang;
+    if (module_exists('i18n_taxonomy') && !empty($langcode) && i18n_taxonomy_vocabulary_mode($vocabulary_name, I18N_MODE_TRANSLATE)) {
+      $term->langcode = $langcode;
     }
     taxonomy_term_save($term);
     $new_terms[] = $term;
@@ -1732,15 +1733,15 @@ function taxonomy_manager_check_language($vocabulary_name, $selected_tids, $pare
   if (module_exists('i18_ntaxonomy')) {
     if (count($parents) && count($selected_tids)) {
       $term = array_pop($parents);
-      $lang = $term->language;
+      $langcode = $term->langcode;
       if (i18n_taxonomy_vocabulary_mode($voc->machine_name, I18N_MODE_TRANSLATE)) {
         foreach ($parents as $parent) {
-          if (_taxonomy_manager_term_get_lang($parent['tid']) != $lang) {
+          if (_taxonomy_manager_term_get_langcode($parent['tid']) != $langcode) {
             return FALSE;
           }
         }
         foreach ($selected_tids as $tid) {
-          if (_taxonomy_manager_term_get_lang($tid) != $lang) {
+          if (_taxonomy_manager_term_get_langcode($tid) != $langcode) {
             return FALSE;
           }
         }
@@ -1756,8 +1757,8 @@ function taxonomy_manager_check_language($vocabulary_name, $selected_tids, $pare
 function taxonomy_manager_form_move_submit($form, $form_state) {
   $selected_tids = [];
   $selected_tids = $form_state['values']['taxonomy']['manager']['tree']['selected_terms'];
-  $lang = $form_state['values']['taxonomy']['manager']['top']['language'] ?? NULL;
-  $typed_parents = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['move']['parents'], $form_state['values']['voc']->machine_name, TRUE, $lang);
+  $langcode = $form_state['values']['taxonomy']['manager']['top']['langcode'] ?? NULL;
+  $typed_parents = taxonomy_manager_autocomplete_tags_get_tids($form_state['values']['move']['parents'], $form_state['values']['voc']->machine_name, TRUE, $langcode);
 
   $parents = [];
   foreach ($typed_parents as $parent_info) {
@@ -1869,7 +1870,7 @@ function _taxonomy_manager_check_duplicates($vocabulary_name, $autocomplete_valu
       $tids = [];
       foreach ($terms as $t) {
         $term = taxonomy_term_load($t['tid']);
-        $tids[] = $term->tid . (!empty($term->language) ? '-' . check_plain($term->language) : '');
+        $tids[] = $term->tid . (!empty($term->langcode) ? '-' . check_plain($term->langcode) : '');
       }
       $msg .= check_plain($match) . ": " . implode(", ", $tids);
       return TRUE;
@@ -1976,7 +1977,7 @@ function taxonomy_manager_term_data_form_submit($form, &$form_state) {
       ],
     ], $form_state);
   }
-  elseif (isset($term->language) && $term->language != $old_term->language) {
+  elseif (isset($term->langcode) && $term->langcode != $old_term->langcode) {
     form_set_value(['#parents' => ['tree-update']], ['update' => TRUE], $form_state);
   }
 
@@ -1997,21 +1998,21 @@ function taxonomy_manager_term_data_form_entity_translation_submit(&$form_state,
     unset($term->name_field);
 
     $handler = entity_translation_get_handler('taxonomy_term', $term);
-    $source_language = $term->translations->original;
+    $source_langcode = $term->translations->original;
 
-    foreach ($form_state['values']['name_field_form']['name'] as $language => $value) {
+    foreach ($form_state['values']['name_field_form']['name'] as $langcode => $value) {
       if (!empty($value)) {
-        $term->name_field[$language][0] = [
+        $term->name_field[$langcode][0] = [
           'value' => $value,
           'format' => NULL,
         ];
         $term->name = $value;
 
         // Create a new translation if it does not exsist yet.
-        if (!isset($term->translations->data[$language])) {
+        if (!isset($term->translations->data[$langcode])) {
           $translation = [
-            'source' => $source_language,
-            'language' => $language,
+            'source' => $source_langcode,
+            'langcode' => $langcode,
             'status' => 1,
           ];
           $handler->setTranslation($translation);
@@ -2019,7 +2020,7 @@ function taxonomy_manager_term_data_form_entity_translation_submit(&$form_state,
 
         // Pathauto handling - update aliases for each language, except the
         // source language - this happens automatically.
-        if ($source_language != $language && $form_state['values']['name_field_form']['pathauto']) {
+        if ($source_langcode != $langcode && $form_state['values']['name_field_form']['pathauto']) {
           require_once backdrop_get_path('module', 'pathauto') . '/pathauto.inc';
 
           $source_url = 'taxonomy/term/' . $term->tid;
@@ -2027,10 +2028,10 @@ function taxonomy_manager_term_data_form_entity_translation_submit(&$form_state,
             'alias' => '',
             'pid' => NULL,
             'source' => $source_url,
-            'language' => $language,
+            'langcode' => $langcode,
             'pathauto' => 1,
           ];
-          $existing_alias = _pathauto_existing_alias_data($source_url, $language);
+          $existing_alias = _pathauto_existing_alias_data($source_url, $langcode);
           $op = 'insert';
           if ($existing_alias) {
             $op = 'update';
@@ -2043,17 +2044,17 @@ function taxonomy_manager_term_data_form_entity_translation_submit(&$form_state,
             'pathauto' => $pathauto_options,
           ];
           $options = [
-            'language' => $language,
+            'langcode' => $langcode,
           ];
           pathauto_taxonomy_term_update_alias($term, $op, $options);
         }
       }
     }
     // Reset the name property to the title field value from the currently
-    // active language value. Only reset if there is a translation value.
-    $active_language = entity_translation_get_existing_language('taxonomy_term', $term);
-    if (!empty($form_state['values']['name_field_form']['name'][$active_language])) {
-      $term->name = $term->name_original = $form_state['values']['name_field_form']['name'][$active_language];
+    // active langcode value. Only reset if there is a translation value.
+    $active_langcode = entity_translation_get_existing_language('taxonomy_term', $term);
+    if (!empty($form_state['values']['name_field_form']['name'][$active_langcode])) {
+      $term->name = $term->name_original = $form_state['values']['name_field_form']['name'][$active_langcode];
     }
   }
 }
@@ -2193,24 +2194,24 @@ function taxonomy_manager_term_data_form_validate_translation_add($form, &$form_
   $term_data = $form_state['values'];
   $term1 = taxonomy_term_load($term_data['tid']);
   $input = $term_data['translations']['op']['add'];
-  $language = $term_data['translations']['op']['language'];
+  $langcode = $term_data['translations']['op']['langcode'];
 
-  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($term_data['translations']['op']['add'], $term1->vocabulary, FALSE, $language);
+  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($term_data['translations']['op']['add'], $term1->vocabulary, FALSE, $langcode);
   if (empty($input) || count($typed_terms) > 1) {
     form_set_error('translations][op][add', t("Please input one term with an appropriate language."));
   }
-  elseif ($term1->language == $language) {
+  elseif ($term1->langcode == $langcode) {
     form_set_error('translations][op', t("Added term is of the same language."));
     return;
   }
-  elseif (!is_null(i18n_taxonomy_term_get_translation($term1, $language))) {
-    form_set_error('translations][op][language', t('A translation for this language already exists.'));
+  elseif (!is_null(i18n_taxonomy_term_get_translation($term1, $langcode))) {
+    form_set_error('translations][op][langcode', t('A translation for this language already exists.'));
     return;
   }
   elseif (count($typed_terms) == 1) {
     $entry = array_shift($typed_terms);
     $term2 = taxonomy_term_load($entry['tid']);
-    if (!is_null(i18n_taxonomy_term_get_translation($term2, $term1->language))) {
+    if (!is_null(i18n_taxonomy_term_get_translation($term2, $term1->langcode))) {
       form_set_error('translations][op][add', t('A translation for this term already exists.'));
     }
   }
@@ -2224,7 +2225,7 @@ function taxonomy_manager_term_data_form_submit_translation_add($form, &$form_st
   $term1 = taxonomy_term_load($term_data['tid']);
   $voc = taxonomy_vocabulary_load($term1->vocabulary);
 
-  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($term_data['translations']['op']['add'], $term1->vocabulary, TRUE, $term_data['translations']['op']['language']);
+  $typed_terms = taxonomy_manager_autocomplete_tags_get_tids($term_data['translations']['op']['add'], $term1->vocabulary, TRUE, $term_data['translations']['op']['langcode']);
   $entry = array_shift($typed_terms);
   $term2 = taxonomy_term_load($entry['tid']);
 
@@ -2255,7 +2256,7 @@ function taxonomy_manager_term_data_form_submit_translation_remove($form, &$form
   $term_to_remove = taxonomy_term_load($form_state['values']['remove_translation_tid']);
 
   $translation_set = i18n_translation_set_load($term->i18n_tsid);
-  $translation_set->remove_language($term_to_remove->language)
+  $translation_set->remove_language($term_to_remove->langcode)
     ->update_delete();
 
   backdrop_set_message(t("Removed term from translation."));
@@ -2546,12 +2547,12 @@ function taxonomy_manager_double_tree_add_translation_validate($form, &$form_sta
     form_set_error('', t('This is not a multilingual vocabulary.'));
     return;
   }
-  elseif ($term1->language == $term2->language) {
+  elseif ($term1->langcode == $term2->langcode) {
     form_set_error('', t("Selected terms are of the same language."));
     return;
   }
-  elseif (!is_null(i18n_taxonomy_term_get_translation($term1, $term2->language)) ||
-    !is_null(i18n_taxonomy_term_get_translation($term2, $term1->language))) {
+  elseif (!is_null(i18n_taxonomy_term_get_translation($term1, $term2->langcode)) ||
+    !is_null(i18n_taxonomy_term_get_translation($term2, $term1->langcode))) {
     form_set_error('', t('A translation for this term or language already exists.'));
     return;
   }
@@ -2818,12 +2819,12 @@ function taxonomy_manager_move($parents, $children, $options = []) {
  *   Vocabulary machine name.
  * @param bool $insert_new
  *   TRUE if non-existing terms should be inserted.
- * @param ?string $lang
- *   Define the language (optional)
+ * @param ?string $langcode
+ *   Define the language code (optional)
  *
  * @return array of term ids
  */
-function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vocabulary_name, $insert_new = TRUE, $lang = NULL) {
+function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vocabulary_name, $insert_new = TRUE, $langcode = NULL) {
   $tids = [];
 
   $regexp = '%(?:^|,\ *)("(?>[^"]*)(?>""[^"]* )*"|(?: [^",]*))%x';
@@ -2846,7 +2847,7 @@ function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vocabulary_n
         // Tid match if any.
         $typed_term_tid = NULL;
         foreach ($possibilities as $possibility) {
-          if ($possibility->vocabulary == $vocabulary_name && !($lang && $lang != $possibility->language)) {
+          if ($possibility->vocabulary == $vocabulary_name && !($langcode && $langcode != $possibility->langcode)) {
             $typed_term_tid = $possibility->tid;
             $tids[$typed_term_tid]['tid'] = $typed_term_tid;
           }
@@ -2861,8 +2862,8 @@ function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vocabulary_n
           $edit->name = $typed_term;
           $edit->vocabulary = $vocabulary_name;
 
-          if (module_exists('i18n_taxonomy') && $lang != "" && i18n_taxonomy_vocabulary_mode($vocabulary_name, I18N_MODE_TRANSLATE)) {
-            $edit->language = $lang;
+          if (module_exists('i18n_taxonomy') && $langcode != "" && i18n_taxonomy_vocabulary_mode($vocabulary_name, I18N_MODE_TRANSLATE)) {
+            $edit->langcode = $langcode;
           }
           $status = taxonomy_term_save($edit);
 
@@ -2888,17 +2889,17 @@ function taxonomy_manager_autocomplete_tags_get_tids($typed_input, $vocabulary_n
  *   TRUE if search should include synonyms.
  * @param array $parents
  *   Array of parents.
- * @param ?string $language
- *   Define the language (optional).
+ * @param ?string $langcode
+ *   Define the language code (optional).
  *
  * @return array
  *   Array of term ids.
  */
-function taxonomy_manager_autocomplete_search_terms(string $typed_input, string $vocabulary_name, bool $include_synonyms = FALSE, array $parents = [], ?string $language = NULL) {
+function taxonomy_manager_autocomplete_search_terms(string $typed_input, string $vocabulary_name, bool $include_synonyms = FALSE, array $parents = [], ?string $langcode = NULL) {
   $tids = [];
 
-  if ($language != NULL && $language == "no language") {
-    $language = "";
+  if ($langcode != NULL && $langcode == "no language") {
+    $langcode = "";
   }
 
   $regexp = '%(?:^|,\ *)("(?>[^"]*)(?>""[^"]* )*"|(?: [^",]*))%x';
@@ -2913,8 +2914,8 @@ function taxonomy_manager_autocomplete_search_terms(string $typed_input, string 
     }
     // @todo
     /*if ($include_synonyms) {
-    if ($language != NULL) {
-    $search_sql = db_query("SELECT td.tid FROM {term_data} td LEFT JOIN {term_synonym} ts ON td.tid = ts.tid WHERE td.vocabulary = %d AND (td.name = '%s' OR ts.name = '%s') AND td.language = '%s'", $vocabulary_name, $typed_term, $typed_term, $language);
+    if ($langcode != NULL) {
+    $search_sql = db_query("SELECT td.tid FROM {term_data} td LEFT JOIN {term_synonym} ts ON td.tid = ts.tid WHERE td.vocabulary = %d AND (td.name = '%s' OR ts.name = '%s') AND td.langcode = '%s'", $vocabulary_name, $typed_term, $typed_term, $langcode);
     }
     else {
     $search_sql = db_query("SELECT td.tid FROM {term_data} td LEFT JOIN {term_synonym} ts ON td.tid = ts.tid WHERE td.vocabulary = %d AND (td.name = '%s' OR ts.name = '%s')", $vocabulary_name, $typed_term, $typed_term);
@@ -2922,8 +2923,8 @@ function taxonomy_manager_autocomplete_search_terms(string $typed_input, string 
 
     }
     else {
-    if ($language != NULL) {
-    $search_sql = db_query("SELECT td.tid FROM {term_data} td WHERE td.vocabulary = %d AND td.name = '%s' AND td.language = '%s'", $vocabulary_name, $typed_term, $language);
+    if ($langcode != NULL) {
+    $search_sql = db_query("SELECT td.tid FROM {term_data} td WHERE td.vocabulary = %d AND td.name = '%s' AND td.langcode = '%s'", $vocabulary_name, $typed_term, $langcode);
     }
     else {
     $search_sql = db_query("SELECT td.tid FROM {term_data} td WHERE td.vocabulary = %d AND td.name = '%s'", $vocabulary_name, $typed_term);
