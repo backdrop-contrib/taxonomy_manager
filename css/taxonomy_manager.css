@@ -13,14 +13,15 @@
   margin-bottom: 2px;
 }
 
-#taxonomy-manager-double-tree-form fieldset,
-#taxonomy-manager-form fieldset {
-  margin: 1rem 0 2rem 0;
-}
+#taxonomy-manager-double-tree-form,
+#taxonomy-manager-form {
+  fieldset {
+    margin: 0;
+  }
 
-#taxonomy-manager-double-tree-form .left,
-#taxonomy-manager-form .left {
-  margin-left: 0;
+  > div > fieldset {
+    margin-block-end: 2rem;
+  }
 }
 
 #taxonomy2-manager-tree-outer-div,
@@ -32,6 +33,7 @@
 #taxonomy-manager-tree-outer-div fieldset {
   margin: 0;
   padding: 0 5px;
+  width: 100%;
 }
 
 .taxonomy-manager-tree-size {
@@ -56,13 +58,27 @@
   gap: 2rem;
 
   > div {
-    flex-basis: 50%;
+    display: flex;
+    flex-basis: 25%;
+    min-width: 200px;
     flex-grow: 1;
   }
 
+  #taxonomy-term-data {
+    flex-basis: 50%;
+    flex-grow: 3;
+  }
+
   > #taxonomy-manager-double-tree-operations {
+    display: block;
     padding-block: 2rem;
-    flex-basis: 20%;
+    flex-basis: 32px;
+    flex-grow: 0;
+
+    .form-submit {
+      padding: 0;
+      background-color: transparent;
+    }
   }
 
   #taxonomy-term-data:has(#taxonomy-term-data-replace:empty) {
@@ -340,13 +356,8 @@ td.taxonomy-term-data-operations {
 }
 
 #taxonomy-term-data input.save {
-  margin: 10px 0;
-  padding: 0 50px;
-  padding-left: 40px;
-  padding-bottom: 3px;
-  padding-right: 15px;
-  padding-top: 0px;
-  height: 30px;
+  margin: 1rem;
+  padding: 0.5rem 1rem;
 }
 
 #taxonomy-term-data .filter-wrapper .fieldset-wrapper {
@@ -491,5 +502,14 @@ span.taxonomy-manager-select-helpers span.collapse-all:hover {
   ~ #edit-delete {
     display: none;
   }
+}
 
+a:has(svg.icon) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+
+  svg.icon {
+    width: 24px;
+  }
 }

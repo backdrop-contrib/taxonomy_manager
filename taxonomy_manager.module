@@ -232,20 +232,6 @@ function taxonomy_manager_taxonomy_manager_tree_operations($term) {
         ],
       ]),
     ];
-    $link_img = theme("image", [
-      'path' => $module_path . "images/link-small.png",
-      'alt' => "link to term page",
-    ]);
-    $link = l('&nbsp;' . $link_img, 'taxonomy/term/' . $term->tid, [
-      'attributes' => [
-        'rel' => 'tag',
-        'title' => t("Go to term page"),
-        'target' => '_blank',
-      ],
-      'html' => TRUE,
-    ]
-    );
-    $form['link'] = ['#markup' => $link, '#weight' => 10];
   }
   return $form;
 }

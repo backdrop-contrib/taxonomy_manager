@@ -973,7 +973,6 @@ function taxonomy_manager_double_tree_settings_form(&$form, $voc) {
  */
 function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vocabulary_name1, $vocabulary_name2 = 0) {
   $tid = $tid ?? 0;
-  $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
   if ($tid) {
     $term = taxonomy_term_load($tid);
 
@@ -988,51 +987,32 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vocabulary
     ];
     unset($form_state['term']);
     $form['term_data'] = taxonomy_form_term($form['term_data'], $form_state, $term);
-    $form['term_data']['description']['#rows'] = 2;
-    // Disable wysiwyg editor as long as #356480 (lazy-loading) is not resolved.
-    $form['term_data']['description']['#wysiwyg'] = FALSE;
-
-    $form['term_data']['weight'] = $form['term_data']['relations']['weight'];
-    unset($form['term_data']['relations']);
-    unset($form['term_data']['actions']);
-
-    $form['term_data']['parents'] = _taxonomy_manager_form_term_data_parents($term);
-    $form['term_data']['parents']['#weight'] = '52';
-
-    $link_img = theme("image", [
-      'path' => $module_path . "images/link-small.png",
-      'alt' => t("link to term page"),
-    ]);
     $form['term_data']['link'] = [
-      '#markup' => '<br />' . l($link_img . '&nbsp;' . t('Go to the term page'), 'taxonomy/term/' . $term->tid, [
+      '#markup' => '<p>' . l(t('Go to the term page') . '&nbsp;' . icon('arrow-bend-up-right') . '</p>', 'taxonomy/term/' . $term->tid, [
         'attributes' => [
           'rel' => 'tag',
-          'title' => strip_tags($term->description ?? ''),
           'target' => '_blank',
         ],
         'html' => TRUE,
       ]),
-      '#weight' => 56,
+      '#weight' => -56,
     ];
+
+    $form['term_data']['description']['#rows'] = 3;
+
+    // $form['term_data']['weight'] = $form['term_data']['relations']['weight'];
+    $form['term_data']['relations']['parent']['#access'] = FALSE;
+    $form['term_data']['actions']['#access'] = FALSE;
+
+    $form['term_data']['relations']['parents'] = _taxonomy_manager_form_term_data_parents($term);
+    $form['term_data']['relations']['parents']['#weight'] = '35';
 
     $form['term_data']['vocabulary'] = ['#type' => 'hidden', '#value' => $term->vocabulary];
     $form['term_data']['tid'] = ['#type' => 'hidden', '#value' => $tid];
 
-    $form['term_data']['save'] = [
-      '#type' => 'submit',
-      '#value' => t('Save changes'),
-      '#submit' => ['taxonomy_manager_term_data_form_submit'],
-      '#validate' => ['taxonomy_form_term_validate'],
-      '#attributes' => ['class' => ['taxonomy-manager-buttons', 'save']],
-      '#ajax' => [
-        'callback' => 'taxonomy_manager_term_data_form_ajax_callback',
-        'method' => 'replaceWith',
-        'event' => 'click',
-        'wrapper' => 'taxonomy-term-data-replace',
-        'progress' => ['type' => ''],
-      ],
-      '#weight' => 20,
-    ];
+    $form['term_data']['path'] = path_form_element($term);
+    $form['term_data']['path']['alias']['#description'] = t("Optionally specify an alternative URL by which this term can be accessed. Use a relative path and don't add a trailing slash or the URL alias won't work.");
+
     // i18n integration.
     if (module_exists('i18n_taxonomy')) {
       if (i18n_taxonomy_vocabulary_mode($term->vocabulary, I18N_MODE_TRANSLATE)) {
@@ -1063,6 +1043,21 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vocabulary
     taxonomy_manager_term_data_form_entity_translation($form, $term);
 
     _taxonomy_manager_term_data_form_filter_file_fields($form);
+    $form['term_data']['save'] = [
+      '#type' => 'submit',
+      '#value' => t('Save changes'),
+      '#submit' => ['taxonomy_manager_term_data_form_submit'],
+      '#validate' => ['taxonomy_form_term_validate'],
+      '#attributes' => ['class' => ['taxonomy-manager-buttons', 'save']],
+      '#ajax' => [
+        'callback' => 'taxonomy_manager_term_data_form_ajax_callback',
+        'method' => 'replaceWith',
+        'event' => 'click',
+        'wrapper' => 'taxonomy-term-data-replace',
+        'progress' => ['type' => ''],
+      ],
+      '#weight' => 99,
+    ];
   }
 
   $form['term_data']['#prefix'] = '<div id="taxonomy-term-data-replace">';
