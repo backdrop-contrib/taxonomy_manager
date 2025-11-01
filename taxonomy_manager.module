@@ -36,7 +36,11 @@ function taxonomy_manager_library_info() {
         $module_path . '/css/taxonomy_manager.css' => [],
       ],
       'icons' => [
-        'trash',
+        'caret-down',
+        'arrow-fat-line-left-fill',
+        'arrow-fat-line-right-fill',
+        'tm-copy-arrow-fat-line-right-fill',
+        'tm-copy-arrow-fat-line-left-fill',
       ],
     ],
     'tree' => [
@@ -195,6 +199,18 @@ function taxonomy_manager_theme() {
 }
 
 /**
+ * Implements hook_icon_info().
+ */
+function taxonomy_manager_icon_info() {
+  $icons = [
+    'tm-x-square-offset' => [],
+    'tm-copy-arrow-fat-line-right-fill' => [],
+    'tm-copy-arrow-fat-line-left-fill' => [],
+  ];
+  return $icons;
+}
+
+/**
  * Tree operations.
  *
  * Function gets called by the taxonomy_manager_tree
@@ -204,32 +220,69 @@ function taxonomy_manager_theme() {
  */
 function taxonomy_manager_taxonomy_manager_tree_operations($term) {
   $form = [];
+  $select_all_icon = icon('check-square-offset', [
+    'alt' => t("Select all children"),
+    'attributes' => [
+      'class' => ['tm--select-all-children', 'tm--icon-sm'],
+    ],
+  ]);
+  $deselect_all_icon = icon('tm-x-square-offset', [
+    'alt' => t("Deselect all children"),
+    'attributes' => [
+      'class' => ['tm--deselect-all-children', 'tm--icon-sm'],
+    ],
+  ]);
+  $up_icon = icon('arrow-fat-line-up-fill', [
+    'alt' => t("Move up"),
+    'attributes' => [
+      'class' => ['tm--term-up', 'tm--icon-sm'],
+    ],
+  ]);
+  $down_icon = icon('arrow-fat-line-down-fill', [
+    'alt' => t("Move down"),
+    'attributes' => [
+      'class' => ['tm--term-down', 'tm--icon-sm'],
+    ],
+  ]);
   if (!config_get('taxonomy_manager.settings', 'disable_mouseover')) {
-    $module_path = backdrop_get_path('module', 'taxonomy_manager') . '/';
     if (_taxonomy_manager_tree_term_children_count($term->tid) > 0) {
       $form['select_all'] = [
         '#weight' => -1,
-        '#markup' => '<span class="select-all-children" title="' . t("Select all children") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>',
+        '#markup' => l($select_all_icon, '#', [
+          'attributes' => [
+            'class' => ['tm--select-all-children-link', 'tm--opps-link'],
+            'tabindex' => '0',
+          ],
+          'html' => TRUE,
+        ]),
+      ];
+      $form['deselect_all'] = [
+        '#weight' => -1,
+        '#markup' => l($deselect_all_icon, '#', [
+          'attributes' => [
+            'class' => ['tm--deselect-all-children-link', 'tm--opps-link'],
+            'tabindex' => '0',
+          ],
+          'html' => TRUE,
+        ]),
       ];
     }
     $form['up'] = [
-      '#markup' => theme("image", [
-        'path' => $module_path . "images/go-up-small.png",
-        'alt' => "go up",
-        'title' => t("Move up"),
+      '#markup' => l($up_icon, '#', [
         'attributes' => [
-          'class' => 'term-up',
+          'class' => ['tm--term-up-link', 'tm--opps-link'],
+          'tabindex' => '0',
         ],
+        'html' => TRUE,
       ]),
     ];
     $form['down'] = [
-      '#markup' => theme("image", [
-        'path' => $module_path . "images/go-down-small.png",
-        'alt' => "go down",
-        'title' => t("Move down"),
+      '#markup' => l($down_icon, '#', [
         'attributes' => [
-          'class' => 'term-down',
+          'class' => ['tm--term-down-link', 'tm--opps-link'],
+          'tabindex' => '0',
         ],
+        'html' => TRUE,
       ]),
     ];
   }
@@ -800,7 +853,7 @@ function _taxonomy_manager_tree_element_set_params($parents, &$form) {
 }
 
 /**
- * Calculates class type (expandable, lastExpandable) for current element.
+ * Calculates class type (expandable, collapsible) for current element.
  *
  * @param $current_index
  *   in tree array
@@ -819,21 +872,11 @@ function _taxonomy_manager_tree_term_set_class(&$class, $current_index, $tree, $
   }
 
   if ($children) {
-    if (!empty($next->depth) && $next->depth == $term->depth) {
-      $class[] = ($expand) ? 'collapsible' : 'expandable';
-    }
-    else {
-      $class[] = ($expand) ? 'lastCollapsible' : 'lastExpandable';
-    }
+    $class[] = ($expand) ? 'collapsible' : 'expandable';
   }
   elseif (_taxonomy_manager_tree_term_children_count($term->tid) > 0) {
     $class[] = 'has-children';
-    if ($current_index == count($tree)) {
-      $class[] = 'lastExpandable';
-    }
-    else {
-      $class[] = 'expandable';
-    }
+    $class[] = 'expandable';
   }
   elseif ((count($tree) == $current_index) || (!empty($next) && $term->depth > $next->depth)) {
     $class[] = 'last';
@@ -1197,12 +1240,12 @@ function theme_taxonomy_manager_tree_elements($variables) {
         $element[$tid]['#attributes']['data-li-tid'] = $tid;
         $output .= '<li' . backdrop_attributes($element[$tid]['#attributes']) . '>';
         if ((is_array($element[$tid]['#attributes']['class']) && in_array('has-children', $element[$tid]['#attributes']['class'])) || (isset($element[$tid]['children']) && is_array($element[$tid]['children']))) {
-          $output .= '<div class="hitArea"></div>';
+          $output .= '<span class="tm--expand-collapse-icon"><span class="tm--expand-text element-invisible">Expand</span><span class="tm--collapse-text element-invisible">Collapse</span></span>';
         }
         $output .= '<div class="term-line' . (($element[$tid]['checkbox']['#highlight']) ? ' highlightActiveTerm' : '') . '">';
         $output .= backdrop_render($element[$tid]['checkbox']);
 
-        $output .= '<div class="term-operations" style="display: none;">';
+        $output .= '<div class="term-operations">';
         $output .= backdrop_render($element[$tid]['operations']);
         $output .= '</div>';
 
@@ -1254,13 +1297,14 @@ function theme_taxonomy_manager_tree_checkbox($variables) {
     $element['#attributes']['checked'] = 'checked';
   }
   _form_set_class($element, ['form-checkbox']);
+  $html_id = $element['#attributes']['id'] ?? '';
   $output = '<input' . backdrop_attributes($element['#attributes']) . ' />';
 
   $title = $element['#title'];
   if (isset($element['#link'])) {
     $attr = [];
-    $attr["class"][] = "term-data-link";
-    $attr["class"][] = "term-data-link-id-" . $element['#return_value'];
+    $attr["class"][] = "tm--term-data-link";
+    $attr["class"][] = "tm--term-data-link-id-" . $element['#return_value'];
     if (isset($element['#extra_info'])) {
       $attr["title"] = $element['#extra_info'];
     }
@@ -1269,7 +1313,7 @@ function theme_taxonomy_manager_tree_checkbox($variables) {
   else {
     $title = check_plain($title);
   }
-  $element['#children'] = '<label class="option">' . $output . ' ' . $title . '</label>';
+  $element['#children'] = $output . '<label for="' . $html_id . '" class="option">' . $title . '</label>';
   $element['#title_display'] = 'none';
 
   return theme('form_element', ['element' => $element]);
@@ -1295,7 +1339,7 @@ function theme_taxonomy_manager_tree_radio($variables) {
 
   $title = $element['#title'];
   if (isset($element['#link'])) {
-    $title = l($title, $element['#link'], ['attributes' => ["class" => "term-data-link term-data-link-id-" . $element['#return_value']]]);
+    $title = l($title, $element['#link'], ['attributes' => ["class" => "tm--term-data-link tm--term-data-link-id-" . $element['#return_value']]]);
   }
   else {
     $title = check_plain($title);

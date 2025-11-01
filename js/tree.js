@@ -1,6 +1,6 @@
 /**
- * @files js for collapsible tree view with some helper functions for updating
- *   tree structure
+ * @files JS for collapsible tree view with some helper functions for updating
+ *   tree structure.
  */
 
 (function ($, Backdrop) {
@@ -56,55 +56,32 @@
   }
 
   /**
-   * adds collapsible treeview to a given list
+   * Adds collapsible treeview to a given list.
    */
   Backdrop.TaxonomyManagerTree.prototype.attachTreeview = function (ul, currentIndex) {
     var tree = this;
     if (currentIndex) {
       ul = $(ul).slice(currentIndex);
     }
-    var expandableParent = $(ul).find("div.hitArea");
+    var expandableParent = $(ul).find(".tm--expand-collapse-icon");
     $(expandableParent).on('click', function () {
       var $this = $(this);
       var li = $this.parent();
       tree.loadChildForm(li);
-      // save all value of data into localstorage for html5
-      var data_tid = $(li).data('li-tid');
       tree.toggleTree(li);
-      localStorage.setItem('li-tid-' + data_tid, $(li).is('.collapsible, .lastCollapsible') ? 'collapsible' : 'expandable');
-
-      $(this).toggleClass('hitArea-expandable', $(li).is('.expandable, .lastExpandable'))
-      $(this).toggleClass('hitArea-collapsible', $(li).is('.collapsible, .lastCollapsible'))
-
     });
-
-    $(expandableParent).parent("li.expandable, li.lastExpandable").each(function () {
-      var $this = $(this);
-      var data_tid = $this.data('li-tid');
-      if (localStorage.getItem('li-tid-' + data_tid) == 'collapsible') {
-
-        $("li[data-li-tid='" + data_tid + "'] >.hitArea").trigger('click');
-      }
-      else {
-        $('div.hitArea', $this).addClass('hitArea-expandable');
-        $this.children("ul").hide();
-      }
-
-    });
-
   }
 
   /**
-   * toggles a collapsible/expandable tree element by swaping classes
+   * Toggles a collapsible/expandable tree element by swaping classes.
    */
   Backdrop.TaxonomyManagerTree.prototype.toggleTree = function (node) {
     $(node).children("ul").toggle();
     this.swapClasses(node, "expandable", "collapsible");
-    this.swapClasses(node, "lastExpandable", "lastCollapsible");
   }
 
   /**
-   * helper function for swapping two classes
+   * Helper function for swapping two classes.
    */
   Backdrop.TaxonomyManagerTree.prototype.swapClasses = function (node, c1, c2) {
     if ($(node).hasClass(c1)) {
@@ -165,7 +142,7 @@
   }
 
   /**
-   * function for reloading root tree elements
+   * Function for reloading root tree elements.
    */
   Backdrop.TaxonomyManagerTree.prototype.loadRootForm = function (tids) {
     var tree = this;
@@ -203,9 +180,9 @@
   }
 
   /**
-   * adds link for loading next siblings terms, when click terms get loaded
+   * Adds link for loading next siblings terms, when click terms get loaded
    * through ahah adds all needed js like treeview, weightning, etc.. to new
-   * added terms
+   * added terms.
    */
   Backdrop.TaxonomyManagerTree.prototype.attachSiblingsForm = function (ul) {
     var tree = this;
@@ -258,7 +235,6 @@
 
           $(li).removeClass("last").removeClass("has-more-siblings");
           $(li).children().children('.term-operations').hide();
-          tree.swapClasses(li, "lastExpandable", "expandable");
           tree.attachSiblingsForm($(li).parent());
         }
       });
@@ -266,22 +242,22 @@
   }
 
   /**
-   * helper function for getting out the current page
+   * Helper function for getting out the current page.
    */
   Backdrop.getPage = function (li) {
     return $(li).find("input:hidden[class=page]").attr("value");
   }
 
   /**
-   * returns terms id of a given list element
+   * Returns terms id of a given list element.
    */
   Backdrop.getTermId = function (li) {
     return $(li).children().children("input:hidden[class=term-id]").attr("value");
   }
 
   /**
-   * return term id of a prent of a given list element
-   * if no parent exists (root level), returns 0
+   * Return term id of a prent of a given list element.
+   * If no parent exists (root level), returns 0.
    */
   Backdrop.getParentId = function (li) {
     var parentId;
@@ -296,71 +272,36 @@
   }
 
   /**
-   * update classes for tree view, if list elements get swaped
-   */
-  Backdrop.updateTree = function (upTerm, downTerm) {
-    if ($(upTerm).is(".last")) {
-      $(upTerm).removeClass("last");
-      Backdrop.updateTreeDownTerm(downTerm);
-    }
-    else if ($(upTerm).is(".lastExpandable")) {
-      $(upTerm).removeClass("lastExpandable").addClass("expandable");
-      Backdrop.updateTreeDownTerm(downTerm);
-    }
-    else if ($(upTerm).is(".lastCollapsible")) {
-      $(upTerm).removeClass("lastCollapsible").addClass("collapsible");
-      Backdrop.updateTreeDownTerm(downTerm);
-    }
-  }
-
-  /**
-   * update classes for tree view for a list element moved downwards
-   */
-  Backdrop.updateTreeDownTerm = function (downTerm) {
-    if ($(downTerm).is(".expandable")) {
-      $(downTerm).removeClass("expandable").addClass("lastExpandable");
-    }
-    else if ($(downTerm).is(".collapsible")) {
-      $(downTerm).removeClass("collapsible").addClass("lastCollapsible");
-    }
-    else {
-      $(downTerm).addClass("last");
-    }
-  }
-
-  /**
-   * Adds button next to parent term to select all available child checkboxes
+   * Adds button next to parent term to select all available child checkboxes.
    */
   Backdrop.TaxonomyManagerTree.prototype.attachSelectAllChildren = function (parent, currentIndex) {
     var tree = this;
     if (currentIndex) {
       parent = $(parent).slice(currentIndex);
     }
-    $(parent).find('span.select-all-children').on('click', function () {
+    $(parent).find('a.tm--select-all-children-link, a.tm--deselect-all-children-link').on('click', function (e) {
+      e.preventDefault();
       tree.SelectAllChildrenToggle(this);
     });
   }
 
   /**
-   * (un-)selects nested checkboxes
+   * Selects nested checkboxes.
    */
-  Backdrop.TaxonomyManagerTree.prototype.SelectAllChildrenToggle = function (span) {
+  Backdrop.TaxonomyManagerTree.prototype.SelectAllChildrenToggle = function (a) {
     var tree = this;
-    if ($(span).hasClass("select-all-children")) {
-      var li = $(span).parents("li:first");
+    if ($(a).hasClass("tm--select-all-children-link")) {
+      var li = $(a).parents("li:first");
       if ($(li).hasClass("has-children")) {
         this.loadChildForm(li, true, function (li, tree) {
           tree.swapClasses(li, "expandable", "collapsible");
-          tree.swapClasses(li, "lastExpandable", "lastCollapsible");
-          var this_span = $(li).find('span.select-all-children:first');
-          tree.SelectAllChildrenToggle(this_span);
+          var this_link = $(li).find('a.tm--select-all-children-link');
+          tree.SelectAllChildrenToggle(this_link);
           return;
         });
       }
       else {
-        $(span).removeClass("select-all-children").addClass("deselect-all-children");
-        $(span).attr("title", Backdrop.t("Deselect all children"));
-        $(span).parents("li:first").find('ul:first').each(function () {
+        $(a).parents("li:first").find('ul:first').each(function () {
           var first_element = $(this).find('.term-line:first');
           $(first_element).parent().siblings("li").find('div.term-line:first :checkbox').attr('checked', true);
           $(first_element).find(' :checkbox').attr('checked', true);
@@ -368,14 +309,12 @@
       }
     }
     else {
-      $(span).removeClass("deselect-all-children").addClass("select-all-children");
-      $(span).parents(".term-line").siblings("ul").find(':checkbox').attr("checked", false);
-      $(span).attr("title", Backdrop.t("Select all children"));
+      $(a).parents(".term-line").siblings("ul").find(':checkbox').attr("checked", false);
     }
   }
 
   /**
-   * language selector
+   * Language selector.
    */
   Backdrop.TaxonomyManagerTree.prototype.attachLanguageSelector = function () {
     var tree = this;
@@ -396,7 +335,7 @@
   }
 
   /**
-   * return array of selected terms
+   * Return array of selected terms.
    */
   Backdrop.TaxonomyManagerTree.prototype.getSelectedTerms = function () {
     var terms = new Array();
@@ -408,14 +347,14 @@
   }
 
   /**
-   * returns li node for a given term id, if it exists in the tree
+   * Returns li node for a given term id, if it exists in the tree.
    */
   Backdrop.TaxonomyManagerTree.prototype.getLi = function (termId) {
     return $(this.div).find("input:hidden[class=term-id][value=" + termId + "]").parent().parent();
   }
 
   /**
-   * attaches a throbber element to the taxonomy manager
+   * Attaches a throbber element to the taxonomy manager.
    */
   Backdrop.attachThrobber = function () {
     var div = $('#taxonomy-manager');
@@ -438,36 +377,26 @@
    * Adds select all / remove selection functionality.
    */
   Backdrop.attachGlobalSelectAll = function () {
-    $('span.taxonomy-manager-select-helpers').once(function () {
+    $('.tm--select-helpers').once(function () {
       var form = $(this).parents('.form-wrapper:first');
-      $(this).find('span.select-all-children').on('click', function () {
+      $('.tm--select-all-link').on('click', function (e) {
+        e.preventDefault();
         // Only select those that are visible to the end user.
-        $(form).parent().find(' :checkbox:visible').attr('checked', true);
+        $(form).parent().find(':checkbox:visible').attr('checked', true);
       });
-      $(this).find('span.deselect-all-children').on('click', function () {
+      $('.tm--deselect-all-link').on('click', function (e) {
+        e.preventDefault();
         $(form).parent().find(':checkbox').attr("checked", false);
       });
 
-      //Remove custom key from Locastorage
-      $('.remove-all-settings', $(this)).on('click', function () {
-        $.each(localStorage, function (index, value) {
-          var $key = localStorage.key(index)
-          if ($key != undefined && $key.indexOf('li-tid-') != -1) {
-            localStorage.removeItem($key);
-            if (window.console) {
-              console.log($key + ' remove');
-            }
-          }
-        });
-
+      $('.tm--expand-all-link', $(this)).on('click', function (e) {
+        e.preventDefault();
+        $('.expandable .tm--expand-collapse-icon').trigger('click');
       });
 
-      $('.expand-all', $(this)).on('click', function () {
-        $('div.hitArea-expandable').trigger('click');
-      });
-
-      $('.collapse-all', $(this)).on('click', function () {
-        $('div.hitArea-collapsible').trigger('click');
+      $('.tm--collapse-all-link', $(this)).on('click', function (e) {
+        e.preventDefault();
+        $('.collapsible .tm--expand-collapse-icon').trigger('click');
       });
 
     });

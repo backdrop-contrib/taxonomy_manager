@@ -324,60 +324,80 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
   ];
 
   $form['double-tree']['operations']['move_right'] = [
-    '#type' => 'image_button',
-    '#attributes' => ['title' => t('Move right')],
-    '#src' => $module_path . "images/go-next.png",
-    '#submit' => ['taxonomy_manager_double_tree_move_submit'],
-    '#validate' => ['taxonomy_manager_double_tree_move_validate'],
-    '#ajax' => [
-      'callback' => 'taxonomy_manager_double_tree_ajax_callback',
-      'method' => 'replaceWith',
-      'event' => 'click',
-      'wrapper' => 'taxonomy-manager',
-      'progress' => ['type' => ''],
+    '#type' => 'container',
+    '#attributes' => [
+      'class' => ['tm--double-tree-op'],
     ],
     '#weight' => 20,
+    'submit_button' => [
+      '#type' => 'submit',
+      '#value' => t('Move right'),
+      '#name' => 'right',
+      '#attributes' => [
+        'title' => t('Move right'),
+      ],
+      '#submit' => ['taxonomy_manager_double_tree_move_submit'],
+      '#validate' => ['taxonomy_manager_double_tree_move_validate'],
+      '#ajax' => [
+        'callback' => 'taxonomy_manager_double_tree_ajax_callback',
+        'method' => 'replaceWith',
+        'event' => 'click',
+        'wrapper' => 'taxonomy-manager',
+        'progress' => ['type' => ''],
+      ],
+    ],
   ];
   $form['double-tree']['operations']['move_left'] = [
-    '#type' => 'image_button',
-    '#attributes' => ['title' => t('Move left')],
-    '#src' => $module_path . "images/go-previous.png",
-    '#submit' => ['taxonomy_manager_double_tree_move_submit'],
-    '#validate' => ['taxonomy_manager_double_tree_move_validate'],
-    '#ajax' => [
-      'callback' => 'taxonomy_manager_double_tree_ajax_callback',
-      'method' => 'replaceWith',
-      'event' => 'click',
-      'wrapper' => 'taxonomy-manager',
-      'progress' => ['type' => ''],
+    '#type' => 'container',
+    '#attributes' => [
+      'class' => ['tm--double-tree-op'],
     ],
     '#weight' => 20,
+    'submit_button' => [
+      '#type' => 'submit',
+      '#value' => t('Move left'),
+      '#name' => 'left',
+      '#attributes' => [
+        'title' => t('Move left'),
+      ],
+      '#submit' => ['taxonomy_manager_double_tree_move_submit'],
+      '#validate' => ['taxonomy_manager_double_tree_move_validate'],
+      '#ajax' => [
+        'callback' => 'taxonomy_manager_double_tree_ajax_callback',
+        'method' => 'replaceWith',
+        'event' => 'click',
+        'wrapper' => 'taxonomy-manager',
+        'progress' => ['type' => ''],
+      ],
+    ],
   ];
 
   // Switch operations.
   if ($voc1->machine_name != $voc2->machine_name) {
-    $form['double-tree']['operations']['move_right']['#attributes']['title'] = t('Switch selected terms and its children to the right voc');
-    $form['double-tree']['operations']['move_right']['#submit'] = ['taxonomy_manager_double_tree_switch_submit'];
-    $form['double-tree']['operations']['move_right']['#validate'] = ['taxonomy_manager_double_tree_switch_validate'];
+    $form['double-tree']['operations']['move_right']['submit_button']['#attributes']['title'] = t('Switch selected terms and its children to the right voc');
+    $form['double-tree']['operations']['move_right']['submit_button']['#submit'] = ['taxonomy_manager_double_tree_switch_submit'];
+    $form['double-tree']['operations']['move_right']['submit_button']['#validate'] = ['taxonomy_manager_double_tree_switch_validate'];
 
-    $form['double-tree']['operations']['move_left']['#attributes']['title'] = t('Switch selected terms and its children to the left voc');
-    $form['double-tree']['operations']['move_left']['#submit'] = ['taxonomy_manager_double_tree_switch_submit'];
-    $form['double-tree']['operations']['move_left']['#validate'] = ['taxonomy_manager_double_tree_switch_validate'];
+    $form['double-tree']['operations']['move_left']['submit_button']['#attributes']['title'] = t('Switch selected terms and its children to the left voc');
+    $form['double-tree']['operations']['move_left']['submit_button']['#submit'] = ['taxonomy_manager_double_tree_switch_submit'];
+    $form['double-tree']['operations']['move_left']['submit_button']['#validate'] = ['taxonomy_manager_double_tree_switch_validate'];
 
     // Copy buttons.
     $form['double-tree']['operations']['copy_right'] = $form['double-tree']['operations']['move_right'];
     $form['double-tree']['operations']['copy_left'] = $form['double-tree']['operations']['move_left'];
 
-    $form['double-tree']['operations']['copy_right']['#attributes']['title'] = t('Copy selected term names to the right voc.');
-    $form['double-tree']['operations']['copy_right']['#src'] = $module_path . "images/copy-right.png";
-    $form['double-tree']['operations']['copy_right']['#submit'] = ['taxonomy_manager_double_tree_copy_submit'];
-    $form['double-tree']['operations']['copy_right']['#validate'] = ['taxonomy_manager_double_tree_copy_validate'];
+    $form['double-tree']['operations']['copy_right']['submit_button']['#attributes']['title'] = t('Copy selected term names to the right voc.');
+    $form['double-tree']['operations']['copy_right']['submit_button']['#value'] = t('Copy right');
+    $form['double-tree']['operations']['copy_right']['submit_button']['#name'] = t('copy_right');
+    $form['double-tree']['operations']['copy_right']['submit_button']['#submit'] = ['taxonomy_manager_double_tree_copy_submit'];
+    $form['double-tree']['operations']['copy_right']['submit_button']['#validate'] = ['taxonomy_manager_double_tree_copy_validate'];
     $form['double-tree']['operations']['copy_right']['#weight'] = 22;
 
-    $form['double-tree']['operations']['copy_left']['#attributes']['title'] = t('Copy selected term names to the left voc.');
-    $form['double-tree']['operations']['copy_left']['#src'] = $module_path . "images/copy-left.png";
-    $form['double-tree']['operations']['copy_left']['#submit'] = ['taxonomy_manager_double_tree_copy_submit'];
-    $form['double-tree']['operations']['copy_left']['#validate'] = ['taxonomy_manager_double_tree_copy_validate'];
+    $form['double-tree']['operations']['copy_left']['submit_button']['#attributes']['title'] = t('Copy selected term names to the left voc.');
+    $form['double-tree']['operations']['copy_left']['submit_button']['#value'] = t('Copy left');
+    $form['double-tree']['operations']['copy_left']['submit_button']['#name'] = t('copy_left');
+    $form['double-tree']['operations']['copy_left']['submit_button']['#submit'] = ['taxonomy_manager_double_tree_copy_submit'];
+    $form['double-tree']['operations']['copy_left']['submit_button']['#validate'] = ['taxonomy_manager_double_tree_copy_validate'];
     $form['double-tree']['operations']['copy_left']['#weight'] = 23;
 
   }
@@ -987,6 +1007,17 @@ function taxonomy_manager_term_data_form(&$form, &$form_state, $tid, $vocabulary
     ];
     unset($form_state['term']);
     $form['term_data'] = taxonomy_form_term($form['term_data'], $form_state, $term);
+    $form['term_data']['dismiss'] = [
+      '#type' => 'markup',
+      '#markup' => l(icon('x', ['alt' => t('Dismiss term data form')]), '#', [
+        'attributes' => [
+          'class' => ['tm--dismiss'],
+          'tabindex' => '0',
+        ],
+        'html' => TRUE,
+      ]),
+      '#weight' => -100,
+    ];
     $form['term_data']['link'] = [
       '#markup' => '<p>' . l(t('Go to the term page') . '&nbsp;' . icon('arrow-bend-up-right') . '</p>', 'taxonomy/term/' . $term->tid, [
         'attributes' => [
@@ -1124,7 +1155,7 @@ function _taxonomy_manager_form_term_data_parents($term) {
       '#markup' => l($parent->name, 'admin/structure/taxonomy_manager/termdata/' . $parent->tid, [
         'attributes' => [
           'title' => $extra_info,
-          'class' => 'taxonomy-term-data-name-link',
+          'class' => 'tm--term-data-name-link',
         ],
       ]),
       '#row-class' => 'taxonomy-term-data-name',
@@ -1200,7 +1231,7 @@ function _taxonomy_manager_form_term_data_translations($term) {
       foreach ($translations as $langcode => $translation) {
         if ($translation->tid !== $term->tid) {
           $form['data'][$translation->tid][] = [
-            '#markup' => l($translation->name, 'admin/structure/taxonomy_manager/termdata/' . $translation->tid, ['attributes' => ['class' => 'taxonomy-term-data-name-link']]),
+            '#markup' => l($translation->name, 'admin/structure/taxonomy_manager/termdata/' . $translation->tid, ['attributes' => ['class' => 'tm--term-data-name-link']]),
             '#row-class' => 'taxonomy-term-data-name',
             '#row-id' => 'term-' . $translation->tid,
             '#tree' => TRUE,
@@ -1334,13 +1365,76 @@ function taxonomy_manager_term_data_form_entity_translation(&$form, $term) {
  * Returns html markup for (un)select all checkboxes buttons.
  */
 function _taxonomy_manager_select_all_helpers_markup() {
-  return '<span class="taxonomy-manager-select-helpers">' .
-    '<span class="select-all-children" title="' . t("Select all") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
-    '<span class="deselect-all-children" title="' . t("Remove selection") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
-    '<span class="remove-all-settings" title="' . t("Clear HTM5 storage") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
-    '<span class="expand-all " title="' . t("Expand all") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
-    '<span class="collapse-all " title="' . t("Collapse all") . '">&nbsp;&nbsp;&nbsp;&nbsp;</span>' .
-    '</span>';
+  $form = [];
+  $select_all_icon = icon('check-square-offset', [
+    'alt' => t("Select all"),
+    'attributes' => [
+      'class' => ['tm--select-all', 'tm--icon-sm'],
+    ],
+  ]);
+  $deselect_all_icon = icon('tm-x-square-offset', [
+    'alt' => t("Deselect all"),
+    'attributes' => [
+      'class' => ['tm--deselect-all', 'tm--icon-sm'],
+    ],
+  ]);
+  $expand_all_icon = icon('arrows-out-cardinal', [
+    'alt' => t("Expand all"),
+    'attributes' => [
+      'class' => ['tm--expand-all', 'tm--icon-sm'],
+    ],
+  ]);
+  $collapse_all_icon = icon('arrows-in-cardinal', [
+    'alt' => t("Collapse all"),
+    'attributes' => [
+      'class' => ['tm--collapse-all', 'tm--icon-sm'],
+    ],
+  ]);
+  $form['tm-ops'] = [
+    '#type' => 'container',
+    '#attributes' => ['class' => ['tm--select-helpers']],
+  ];
+  $form['tm-ops']['select_all'] = [
+    '#weight' => -1,
+    '#markup' => l($select_all_icon, '#', [
+      'attributes' => [
+        'class' => ['tm--select-all-link', 'tm--opps-link'],
+        'tabindex' => '0',
+      ],
+      'html' => TRUE,
+    ]),
+  ];
+  $form['tm-ops']['deselect_all'] = [
+    '#weight' => 1,
+    '#markup' => l($deselect_all_icon, '#', [
+      'attributes' => [
+        'class' => ['tm--deselect-all-link', 'tm--opps-link'],
+        'tabindex' => '0',
+      ],
+      'html' => TRUE,
+    ]),
+  ];
+  $form['tm-ops']['expand_all'] = [
+    '#weight' => 2,
+    '#markup' => l($expand_all_icon, '#', [
+      'attributes' => [
+        'class' => ['tm--expand-all-link', 'tm--opps-link'],
+        'tabindex' => '0',
+      ],
+      'html' => TRUE,
+    ]),
+  ];
+  $form['tm-ops']['collapse_all'] = [
+    '#weight' => 3,
+    '#markup' => l($collapse_all_icon, '#', [
+      'attributes' => [
+        'class' => ['tm--collapse-all-link', 'tm--opps-link'],
+        'tabindex' => '0',
+      ],
+      'html' => TRUE,
+    ]),
+  ];
+  return render($form);
 }
 
 /**
@@ -1354,7 +1448,7 @@ function taxonomy_manager_load_tid_submit($form, &$form_state) {
     form_set_value(['#parents' => ['tree-update']], ['update' => TRUE], $form_state);
   }
   // Hack for fields module  "paragraphs" unset field which was include through hook_field_attach_form.
-  if (module_exists('paragraphs')) {
+  if (0 && module_exists('paragraphs')) {
     $entity = taxonomy_term_load($values['load-tid']);
     [, , $bundle] = entity_extract_ids('taxonomy_term', $entity);
     foreach (field_info_instances('taxonomy_term', $bundle) as $instance) {
@@ -1955,7 +2049,7 @@ function taxonomy_manager_term_data_form_ajax_callback($form, $form_state) {
       }
     }
     elseif (isset($form_state['values']['tree-update']['update-name'])) {
-      $selector = 'a.term-data-link-id-' . $form_state['values']['tree-update']['update-name']['tid'];
+      $selector = 'a.tm--term-data-link-id-' . $form_state['values']['tree-update']['update-name']['tid'];
       $commands[] = ajax_command_html($selector, '<span>' . check_plain($form_state['values']['tree-update']['update-name']['name']) . '</span>');
     }
   }
@@ -2372,7 +2466,7 @@ function taxonomy_manager_double_tree_move_submit($form, &$form_state) {
   $term_names = implode(', ', $selected_terms_names);
 
   if (count($selected_parents) == 0) {
-    backdrop_set_message(t("Removed current parent form terms %terms.", ['%terms' => $term_names]));
+    backdrop_set_message(t("Removed current parent from terms %terms.", ['%terms' => $term_names]));
   }
   else {
     backdrop_set_message(t("Terms %terms moved to parents %parents.", [
@@ -2440,11 +2534,8 @@ function taxonomy_manager_double_tree_copy_validate($form, &$form_state) {
 function taxonomy_manager_double_tree_copy_submit($form, &$form_state) {
   $selected_terms = $form_state['values']['double_tree_values']['selected_terms'];
   $selected_parents = $form_state['values']['double_tree_values']['selected_parents'];
-  $voc1 = $form_state['values']['double_tree_values']['voc1'];
-  $voc2 = $form_state['values']['double_tree_values']['voc2'];
-
-  $voc1 = taxonomy_vocabulary_load($voc1);
-  $voc2 = taxonomy_vocabulary_load($voc2);
+  $voc1 = taxonomy_vocabulary_load($form_state['values']['double_tree_values']['voc1']);
+  $voc2 = taxonomy_vocabulary_load($form_state['values']['double_tree_values']['voc2']);
 
   $new_tids = taxonomy_manager_copy($selected_terms, $voc1->machine_name, $voc2->machine_name, $selected_parents);
   if (count($new_tids)) {
@@ -2611,7 +2702,7 @@ function taxonomy_manager_copy($tids, $from_voc, $to_voc, $selected_parents) {
     $term = taxonomy_term_load($tid);
     $new_term = clone $term;
     unset($new_term->tid);
-    $new_term->parent = count($selected_parents) ? $selected_parents : 0;
+    $new_term->parent = count($selected_parents) ? $selected_parents : [0];
     $new_term->vocabulary = $to_voc;
 
     // UUID integration: unset uuid on copy.
@@ -3194,7 +3285,7 @@ function theme_taxonomy_manager_double_tree_form($variables) {
   $output .= $tree1;
   $output .= '</div>';
 
-  $output .= '<div id="taxonomy-manager-double-tree-operations">';
+  $output .= '<div id="tm--double-tree-operations">';
   $output .= $operations;
   $output .= '</div>';
 

@@ -1,15 +1,15 @@
 /**
- * @file js support for term editing form for ajax saving and tree updating
+ * @file JS support for term editing form for Ajax saving and tree updating.
  */
 
 
 (function ($) {
 
-//global var that holds the current term link object
+// Global var that holds the current term link object.
   var active_term = new Object();
 
   /**
-   * attaches term data form, used after 'Saves changes' submit
+   * Attaches term data form, used after 'Saves changes' submit.
    */
   Backdrop.behaviors.TaxonomyManagerTermData = {
     attach: function (context) {
@@ -21,17 +21,18 @@
   }
 
   /**
-   * attaches Term Data functionality, called by tree.js
+   * Attaches Term Data functionality, called by tree.js.
    */
   Backdrop.attachTermData = function (ul) {
     Backdrop.attachTermDataLinks(ul);
   }
 
   /**
-   * adds click events to the term links in the tree structure
+   * Adds click events to the term links in the tree structure.
    */
   Backdrop.attachTermDataLinks = function (ul) {
-    $(ul).find('a.term-data-link').on('click', function () {
+    $(ul).find('a.tm--term-data-link').on('click', function (e) {
+      e.preventDefault();
       Backdrop.activeTermSwapHighlight(this);
       var li = $(this).parents("li:first");
       Backdrop.loadTermDataForm(Backdrop.getTermId(li), false);
@@ -40,11 +41,12 @@
   }
 
   /**
-   * attaches click events to next siblings
+   * Attaches click events to next siblings.
    */
   Backdrop.attachTermDataToSiblings = function (all, currentIndex) {
     var nextSiblings = $(all).slice(currentIndex);
-    $(nextSiblings).find('a.term-data-link').on('click', function () {
+    $(nextSiblings).find('a.tm--term-data-link').on('click', function (e) {
+      e.preventDefault();
       var li = $(this).parents("li:first");
       Backdrop.loadTermDataForm(Backdrop.getTermId(li), false);
       return false;
@@ -52,8 +54,8 @@
   }
 
   /**
-   * adds click events to term data form, which is already open, when page gets
-   * loaded
+   * Adds click events to term data form, which is already open, when page gets
+   * loaded.
    */
   Backdrop.attachTermDataForm = function () {
     active_term = $('div.highlightActiveTerm').find('a');
@@ -64,7 +66,7 @@
   }
 
   /**
-   * loads term data form
+   * Loads term data form.
    */
   Backdrop.loadTermDataForm = function (tid, refreshTree) {
     // Triggers an AJAX button
@@ -82,7 +84,7 @@
   }
 
   /**
-   * TermData Object
+   * TermData Object.
    */
   Backdrop.TermData = function (tid) {
     this.tid = tid;
@@ -90,16 +92,18 @@
   }
 
   /**
-   * adds events to possible operations
+   * Adds events to possible operations.
    */
   Backdrop.TermData.prototype.form = function () {
     var termdata = this;
 
-    $(this.div).find('#term-data-close span').on('click', function () {
+    $(this.div).find('.tm--dismiss').on('click', function (e) {
+      e.preventDefault();
       termdata.div.children().hide();
     });
 
-    $(this.div).find('a.taxonomy-term-data-name-link').on('click', function () {
+    $(this.div).find('a.tm--term-data-name-link').on('click', function (e) {
+      e.preventDefault();
       var tid = this.href.split("/").pop();
       Backdrop.loadTermDataForm(tid, true);
       return false;
@@ -107,7 +111,7 @@
   }
 
   /**
-   * hightlights current term
+   * Hightlights current term.
    */
   Backdrop.activeTermSwapHighlight = function (link) {
     try {

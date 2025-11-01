@@ -1,10 +1,10 @@
 /**
- * @file js for changing weights of terms with Up and Down arrows
+ * @file JS for changing weights of terms with Up and Down arrows.
  */
 
 (function ($) {
 
-//object to store weights (tid => weight)
+  // Object to store weights (tid => weight).
   var termWeightsData = new Object();
 
   Backdrop.behaviors.TaxonomyManagerWeights = {
@@ -22,14 +22,15 @@
   }
 
   /**
-   * adds click events for Up and Down buttons in the toolbar, which
-   * allow the moving of selected (can be more) terms
+   * Adds click events for Up and Down buttons in the toolbar, which
+   * allow the moving of selected (can be more) terms.
    */
   Backdrop.attachUpdateWeightToolbar = function (upButton, downButton) {
     var selected;
     var url = Backdrop.settings.updateWeight['url'];
 
-    $('#' + upButton).on('click', function () {
+    $('#' + upButton).on('click', function (e) {
+      e.preventDefault();
       selected = Backdrop.getSelectedTerms();
       for (var i = 0; i < selected.length; i++) {
         var upTerm = selected[i];
@@ -42,7 +43,8 @@
       }
     });
 
-    $('#' + downButton).on('click', function () {
+    $('#' + downButton).on('click', function (e) {
+      e.preventDefault();
       selected = Backdrop.getSelectedTerms();
       for (var i = selected.length - 1; i >= 0; i--) {
         var downTerm = selected[i];
@@ -57,8 +59,7 @@
   }
 
   /**
-   * adds small up and down arrows to each term
-   * arrows get displayed on mouseover
+   * Adds small up and down arrows to each term.
    */
   Backdrop.attachUpdateWeightTerms = function (parent, currentIndex) {
     var settings = Backdrop.settings.updateWeight || [];
@@ -68,8 +69,8 @@
       var url = Backdrop.settings.updateWeight['url'];
 
       var termLineClass = 'div.term-line';
-      var termUpClass = 'img.term-up';
-      var termDownClass = 'img.term-down';
+      var termUpClass = 'svg.tm--term-up';
+      var termDownClass = 'svg.tm--term-down';
 
       if (parent && currentIndex) {
         parent = $(parent).slice(currentIndex);
@@ -80,53 +81,30 @@
         termDownClass = $(parent).find(termDownClass);
       }
 
-      $(termLineClass).on('mouseover', function () {
-        $(this).find('div.term-operations').show();
-      });
-
-      $(termLineClass).on('mouseout', function () {
-        $(this).find('div.term-operations').hide();
-      });
-
-      $(termUpClass).on('click', function () {
+      $(termUpClass).on('click', function (e) {
+        e.preventDefault();
         var upTerm = $(this).parents("li").eq(0);
         var downTerm = $(upTerm).prev();
 
         Backdrop.orderTerms(upTerm, downTerm);
         $.post(url, termWeightsData);
 
-        $(downTerm).find(termLineClass).off('mouseover');
-        setTimeout(function () {
-          $(upTerm).find('div.term-operations').hide();
-          $(downTerm).find(termLineClass).on('mouseover', function () {
-            $(this).find('div.term-operations').show();
-          });
-        }, 1500);
-
       });
 
-      $(termDownClass).on('click', function () {
+      $(termDownClass).on('click', function (e) {
+        e.preventDefault();
         var downTerm = $(this).parents("li").eq(0);
         var upTerm = $(downTerm).next();
 
         Backdrop.orderTerms(upTerm, downTerm);
         $.post(url, termWeightsData);
 
-        $(upTerm).find(termLineClass).off('mouseover');
-        setTimeout(function () {
-          $(downTerm).find('div.term-operations').hide();
-          $(upTerm).find(termLineClass).on('mouseover', function () {
-            $(this).find('div.term-operations').show();
-          });
-        }, 1500);
-
       });
     }
-
   }
 
   /**
-   * return array of selected terms
+   * Return array of selected terms.
    */
   Backdrop.getSelectedTerms = function () {
     var terms = new Array();
@@ -139,7 +117,7 @@
   }
 
   /**
-   * reorders terms
+   * Reorders terms
    *   - swap list elements in DOM
    *   - post updated weights to callback in php
    *   - update classes of tree view
@@ -157,7 +135,7 @@
   }
 
   /**
-   * simple swap of two elements
+   * Simple swap of two elements.
    */
   Backdrop.swapTerms = function (upTerm, downTerm) {
     $(upTerm).after(downTerm);
@@ -165,13 +143,13 @@
   }
 
   /**
-   * updating weights of swaped terms
-   * if two terms have different weights, then weights are being swapped
-   * else, if both have same weights, upTerm gets decreased
+   * Updating weights of swapped terms.
+   * If two terms have different weights, then weights are being swapped
+   * else, if both have same weights, upTerm gets decreased.
    *
-   * if prev/next siblings of up/down terms have same weights as current
+   * If prev/next siblings of up/down terms have same weights as current
    * swapped, they have to be updated by de/increasing weight (by 1) to ensure
-   * unique position of swapped terms
+   * unique position of swapped terms.
    */
   Backdrop.swapWeights = function (upTerm, downTerm) {
     var upWeight = Backdrop.getWeight(upTerm);
@@ -179,17 +157,17 @@
     var downTid = Backdrop.getTermId(downTerm);
     var upTid = Backdrop.getTermId(upTerm);
 
-    //same weight, decrease upTerm
+    // Same weight, decrease upTerm.
     if (upWeight == downWeight) {
       termWeightsData['weights'][upTid] = --upWeight;
     }
-    //different weights, swap
+    // Different weights, swap.
     else {
       termWeightsData['weights'][upTid] = downWeight;
       termWeightsData['weights'][downTid] = upWeight;
     }
 
-    //update prev siblings if necessary
+    // Update prev siblings if necessary.
     try {
       if (Backdrop.getWeight($(upTerm).prev()) >= upWeight) {
         $(upTerm).prevAll().each(function () {
@@ -200,10 +178,10 @@
       }
     }
     catch (e) {
-      //no prev
+      // No prev.
     }
 
-    //update next siblings if necessary
+    // Update next siblings if necessary.
     try {
       if (Backdrop.getWeight($(downTerm).next()) <= downWeight) {
         $(downTerm).nextAll().each(function () {
@@ -214,13 +192,13 @@
       }
     }
     catch (e) {
-      //no next
+      // No next.
     }
 
   }
 
   /**
-   * helper to return weight of a term
+   * Helper to return weight of a term.
    */
   Backdrop.getWeight = function (li) {
     var id = Backdrop.getTermId(li);

@@ -32,7 +32,7 @@
 #taxonomy2-manager-tree-outer-div fieldset,
 #taxonomy-manager-tree-outer-div fieldset {
   margin: 0;
-  padding: 0 5px;
+  padding: 0;
   width: 100%;
 }
 
@@ -69,8 +69,12 @@
     flex-grow: 3;
   }
 
-  > #taxonomy-manager-double-tree-operations {
-    display: block;
+  > #tm--double-tree-operations {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
     padding-block: 2rem;
     flex-basis: 32px;
     flex-grow: 0;
@@ -79,14 +83,69 @@
       padding: 0;
       background-color: transparent;
     }
+
+    .tm--double-tree-op {
+      position: relative;
+      z-index: 0;
+
+      input {
+        position: relative;
+        text-indent: -9999px;
+        z-index: 5;
+        background: transparent;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        margin: 0;
+      }
+
+      &::before {
+        position: absolute;
+        top: 0;
+        left: 0;
+        content: '';
+        display: block;
+        width: 32px;
+        height: 32px;
+        mask-size: contain;
+        mask-repeat: no-repeat;
+        margin-bottom: 0.5rem;
+        background-color: currentColor;
+        cursor: pointer;
+      }
+
+      &:has(input[name="left"])::before {
+        mask-image: var(--icon-arrow-fat-line-left-fill);
+      }
+      &:has(input[name="right"])::before {
+        mask-image: var(--icon-arrow-fat-line-right-fill);
+      }
+      &:has(input[name="copy_left"])::before {
+        mask-image: var(--icon-tm-copy-arrow-fat-line-left-fill);
+      }
+      &:has(input[name="copy_right"])::before {
+        mask-image: var(--icon-tm-copy-arrow-fat-line-right-fill);
+      }
+
+    }
   }
 
   #taxonomy-term-data:has(#taxonomy-term-data-replace:empty) {
     display: none;
   }
+
+  fieldset {
+    &:not(:has(> .fieldset-wrapper .form-checkbox:checked)) a.tm--deselect-all-link {
+      display: none;
+    }
+    &:not(:has(> .fieldset-wrapper .form-checkbox:not(:checked))) a.tm--select-all-link {
+      display: none;
+    }
+  }
 }
 
-/* address .treeview additional with #taxonomy-manager to make it compatible with the admin module */
+/* address .treeview additional with #taxonomy-manager to make it compatible
+with the admin module */
 #taxonomy-manager .treeview,
 .treeview,
 .treeview ul {
@@ -99,54 +158,121 @@
 .treeview .form-item {
   margin: 0;
   padding: 0;
-  display: inline;
+  display: flex;
 }
 
-#taxonomy-manager .treeview li,
-.treeview li {
-  margin: 0;
-  padding: 0 0 0 15px;
-}
-
-#taxonomy-manager .hitArea,
-.hitArea {
+#taxonomy-manager .tm--expand-collapse-icon,
+.tm--expand-collapse-icon {
   float: left;
   height: 15px;
   width: 15px;
   margin-left: -15px;
   cursor: pointer;
-  _background: #fff;
-  _filter: alpha(opacity=0);
-  _display: inline;
 }
 
 #taxonomy-manager .treeview li,
 .treeview li {
-  background: url(../images/tv-item.gif) 0 0 no-repeat;
+  border-inline-start: 1px dashed #ccc;
+  margin: 0;
+  padding: 0 0 0 30px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    border-top: 1px dashed #ccc;
+    width: 30px;
+    margin-inline-start: -30px;
+    margin-block-start: 15px;
+  }
+
+  &.collapsible,
+  &.expandable {
+    padding: 0 0 0 15px;
+
+    &::before {
+      width: 10px;
+      margin-inline-start: -30px;
+    }
+  }
 }
-#taxonomy-manager .treeview .collapsable,
-.treeview .collapsable {
-  background-image: url(../images/tv-collapsable.gif);
-}
-#taxonomy-manager .treeview .expandable,
-.treeview .expandable {
-  background-image: url(../images/tv-expandable.gif);
-}
-#taxonomy-manager .treeview .last,
-.treeview .last {
-  background-image: url(../images/tv-item-last.gif);
-}
-#taxonomy-manager .treeview .lastCollapsable,
-.treeview .lastCollapsable {
-  background-image: url(../images/tv-collapsable-last.gif);
-}
-#taxonomy-manager .treeview .lastExpandable,
-.treeview .lastExpandable {
-  background-image: url(../images/tv-expandable-last.gif);
+
+#taxonomy-manager .treeview,
+.treeview {
+  .collapsible,
+  .expandable {
+    .tm--expand-collapse-icon {
+      padding-inline-start: 15px;
+
+      &::before {
+        content: '';
+        width: 15px;
+        height: 15px;
+        margin-inline-start: 0;
+        margin-block-start: 7px;
+        mask-position: center;
+        mask-repeat: no-repeat;
+        display: inline-block;
+        background-color: currentColor;
+        mask-image: var(--icon-caret-down);
+        transition: all 0.2s ease-in-out;
+      }
+    }
+  }
+
+  .collapsible {
+    .tm--expand-text {
+      display: none;
+    }
+  }
+  .expandable {
+    .tm--expand-collapse-icon::before {
+      transform: rotate(-90deg);
+    }
+    .tm--collapse-text {
+      display: none;
+    }
+  }
 }
 
 .term-line {
-  display: inline;
+  display: flex;
+
+  .term-operations {
+    opacity: .3;
+    pointer-events: none;
+    display: inline-block;
+  }
+
+  &:hover,
+  &:focus-within {
+    .term-operations {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+    .tm--select-all-children-link,
+    .tm--deselect-all-children-link {
+    display: inline-block;
+  }
+}
+
+.treeview {
+  > li:first-child .tm--term-up-link {
+    display: none;
+  }
+  > li:last-child .tm--term-down-link {
+    display: none;
+  }
+  > li {
+    &:not(:has(> .treeview > li > .term-line > .form-item >input.form-checkbox:checked)) > .term-line .term-operations .tm--deselect-all-children-link {
+      display: none;
+    }
+
+    &:not(:has(> .treeview > li > .term-line > .form-item > input.form-checkbox:not(:checked))) > .term-line .term-operations .tm--select-all-children-link {
+      display: none;
+    }
+  }
 }
 
 .term-item {
@@ -168,34 +294,26 @@
   padding-left: 38px;
 }
 
+.tm--select-helpers {
+  display: inline-flex;
+  padding-inline: 1rem;
+}
+
+.tm--opps-link {
+  display: inline-block;
+}
 
 .term-operations {
+  flex-grow: 1;
   display: inline;
   padding-left: 5px;
-}
 
-.term-operations span.select-all-children {
-  text-decoration: none;
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-image: url(../images/select-all-children.png);
-}
-.term-operations span.deselect-all-children {
-  text-decoration: none;
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-image: url(../images/deselect-all-children.png);
-}
-
-.term-operations img.term-up,
-.term-operations img.term-down,
-.term-operations span.select-all-children,
-.term-operations span.deselect-all-children,
-.term-operations a img {
-  cursor: pointer;
-  vertical-align: bottom;
+  span,
+  svg {
+    max-width: 16px;
+    max-height: 16px;
+    margin-inline: 2px;
+  }
 }
 
 .term-operations a:link,
@@ -210,34 +328,6 @@ div.highlightActiveTerm div.form-item {
 }
 .highlightActiveTerm a {
   font-weight: bold;
-}
-
-span.taxonomy-manager-select-helpers {
-  padding-left: 5px;
-}
-span.taxonomy-manager-select-helpers span {
-  padding-right: 2px;
-  cursor: pointer;
-}
-span.taxonomy-manager-select-helpers span.select-all-children {
-  text-decoration: none;
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-image: url(../images/select-all-children-bw.png);
-}
-span.taxonomy-manager-select-helpers span.select-all-children:hover {
-  background-image: url(../images/select-all-children.png);
-}
-span.taxonomy-manager-select-helpers span.deselect-all-children {
-  text-decoration: none;
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-image: url(../images/deselect-all-children-bw.png);
-}
-span.taxonomy-manager-select-helpers span.deselect-all-children:hover {
-  background-image: url(../images/deselect-all-children.png);
 }
 
 div.form-item-taxonomy-manager-top-language,
@@ -256,7 +346,7 @@ div.form-item-taxonomy2-manager-top-language label {
   padding-top: 0.5em;
 }
 
-.taxonomy-manager-double-tree-operations input {
+.tm--double-tree-operations input {
   padding: 0;
   margin: 0;
 }
@@ -270,7 +360,7 @@ div.form-item-taxonomy2-manager-top-language label {
 }
 
 /**
- * Taxonomy Manger Toolbar
+ * Taxonomy Manager Toolbar
  */
 #taxonomy-manager-toolbar-throbber {
   float: right;
@@ -427,12 +517,14 @@ th {
   clear: both;
 }
 
-span.taxonomy-manager-message-close {
+.tm--dismiss {
   float: right;
+  cursor: pointer;
 }
 
 /**
- overwrites some css settings from the admin module, which break the layout of the taxonomy manager
+ Overwrites some css settings from the admin module, which break the layout of
+ the taxonomy manager.
 */
 #taxonomy-manager div.form-item:after,
 #taxonomy-manager ul.links:after,
@@ -441,55 +533,7 @@ span.taxonomy-manager-message-close {
   display: inline;
 }
 
-span.taxonomy-manager-select-helpers span.remove-all-settings {
-  margin-left: 20px;
-  /*margin-right: 10px;*/
-  text-decoration: none;
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABmJLR0QA/wD/AP+gvaeTAAABG0lEQVQ4jaXTvytFcRjH8ddFlEHyYzFTJuom+R8o8iNdG6OUiCwWInUHA6tBXQwSKZtNKRPZFJOSidEkGc45nL5O997yWb71Pp/v0+c5z/Pln8rFZx/msIj3wHOA+oB9oYjbtKkHx6gNzEX0B6wxvvOjUnwOYS0wt+IoI30JagJ4gTb0ptgbHpDPKPKnAGxgNWD7GMkqUJfBXvGCLjyigAm0V5sADjGMSVH0UTxhttoCdxgUjXc5ZtPowEylFuATTVgJ+DYuRXtwXS4BrGPH77I1Y0/UVjc+0uaSbI1hFy04R2fqWxFTlQrAOO5FUwl1mrSQE61nlk6wKZpALsWXcJWAvOhvh+8g0Q2eMRD7FtCArTLJM1XAGeYT8A0K7S74j//lHwAAAABJRU5ErkJggg==);
-}
-
-span.taxonomy-manager-select-helpers span.remove-all-settings:hover {
-  width: 20px;
-  height: 20px;
-  background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAABmJLR0QA/wD/AP+gvaeTAAABmklEQVQ4ja3Uv2/NYRTH8Vf9iKakCSIS4S/owuqOokuFGkRaQkPqRzqQGJkZsLBUWNgslhtpIzWKqEpqIGFksYncEAlawzlfvr2+33td8Ume5Pme833ezznPec7Df1Zfab4LazFf8+8hbKywL+M5FmFVCTaNm9hdA5zEzgr7atxp903iNHbgBbZULBzC45rNziTjV4R9Gfp7XMS9kq/QK7zD3grgUjL+WASzeIuJCt9VnKuJUh0QLuE8BtrsrzGIrb0CW7iLk232faKiB3oFEpUbK31fxygaOP4vwE85tuMK1otK7hEFPNYrEBZwDf04m6DPGMbRHCu0pgtwMCMcS1ihLzgouqofH2UXdYvwRm66qcI3Je7mkeQ0y85TOao0jKfYXLJdwP3cbABzmUXXlOGR6NcmRvzu6XH8wHeRfhNf/wYIMyKtebzE4YQVamE/5grgckbRSQ9FkaawQVypsk5gsQAu4HbOlzpAW7icEY+I6hJt2sB4EdUHPMM2Kx/ddq3DE7wRb+cDcT8b4ky/dVjbVaPiTG8pFfcnP/9QL63cikUAAAAASUVORK5CYII=);
-}
-
-span.taxonomy-manager-select-helpers span.expand-all {
-  margin-left: 10px;
-  margin-right: 10px;
-  text-decoration: none;
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABmJLR0QA/wD/AP+gvaeTAAAAdklEQVQ4jdXPMQqDQBBG4Y+0AcGbJl1QyLHs03uS9DZptNkBWVTcDQTywxY7zHszwz/kihfm7H0tAZeTggkD3qWTI7c09bnapBh+pH+ccyr3DI40W815cQ/ezYi2FpaAEV0NHIIZH/Sl8FoQm7TH7ceCasnvswBn4Sgch1r6agAAAABJRU5ErkJggg==);
-}
-
-span.taxonomy-manager-select-helpers span.expand-all:hover {
-  width: 20px;
-  height: 20px;
-  background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAABmJLR0QA/wD/AP+gvaeTAAAAvElEQVQ4jc3UrQoCQRSG4cefJngzgsFgUvBOjBYvwO51aLFbBJMGg+CVKIhgEFnD7sIqLu7qBF84ZebwzuGbYfh3KiV6qxii+WZvi803A7RwRPRSk+ypZdijj1NeQ1khHLDDNYSwjjkG4sxyJy1CDTNxZotEnmY6CSFLaWEUSpbtKbRYRJbLGN1QMuJgL4n0Z1kqjBLp6ldZVhjhjvU3sryHXUUbnVBCaGDp+aI+kv2+ekm9csYUtzLi/+UBmkcvG0F9UpcAAAAASUVORK5CYII=);
-}
-
-span.taxonomy-manager-select-helpers span.collapse-all {
-  /*margin-left: 10px;*/
-  margin-right: 20px;
-  text-decoration: none;
-  width: 16px;
-  height: 16px;
-  background-repeat: no-repeat;
-  background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABmJLR0QA/wD/AP+gvaeTAAAAwElEQVQ4jc3SPW4CQQwF4C/QpFqJK6SEE3AICgruAVvlp0lDQ0HHOSi4AtI22ybXiJQyzabIrDJxWECigCdZo2e9efZ4zC1hjfIMXZm0/zBHg6fEC4xSFCm3SJrHLvfW5BUVZilqPJ+63KIVNplBy1+iuBd4gckR8ykGeeIuCEYYZrxK5zjLveOtq4OLUaSqXTOohSfEDj6xO1Jgi4880Q+CBVZ+vvHe7wwesMESX9gfco9LcmiR4rL9wcWrfB18Ayc4KuO32cxDAAAAAElFTkSuQmCC);
-}
-
-span.taxonomy-manager-select-helpers span.collapse-all:hover {
-  width: 20px;
-  height: 20px;
-  background-image: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAABmJLR0QA/wD/AP+gvaeTAAAAyUlEQVQ4jdWUPQoCMRBGH+7qOewtlTX4U3oePZQW4p08giDYaIpYZIJrnLBZdwv9IASGbx4zZCbwb1oBZQt/KTmq1oAFjpnQUrxWcj9UAHvAASdgKHEDjOWYmvdQ8yYLiKFz4AJM5FyBRS5Mg97lDkAHPNrAgqoaLAYG6DIXNsW36UgDHb59EydrJd+ATRQ7yz1TvG8a5JbdRZ1aTunrR9FaLoAtMJLEWBY/9Dtew59UvAEV+mBrG9UICxOQWr1GaO+fA/T8ff2mnguhTkpwbl7fAAAAAElFTkSuQmCC);
-}
-
-#edit-tm-toolbar:not(:has(~ #taxonomy-manager .term-line .form-checkbox:checked)) {
+#edit-tm-toolbar:not(:has(~ #taxonomy-manager #edit-taxonomy-manager .term-line .form-checkbox:checked)) {
   #edit-weight-up,
   #edit-weight-down,
   #edit-delete-confirm,
