@@ -8,8 +8,11 @@
     attach: function (context, settings) {
       $('#edit-tm-toolbar', context).once('hideForm', function () {
         for (var key in settings.hideForm) {
-          Backdrop.attachHideForm(settings.hideForm[key].div, settings.hideForm[key].show_button, settings.hideForm[key].hide_button);
+          Backdrop.attachHideForm(settings.hideForm[key].div, settings.hideForm[key].button);
         }
+      });
+      $('.taxonomy-manager-buttons.cancel').on('click', function () {
+        $(this).closest('fieldset.form-wrapper').addClass('tm--hidden');
       });
     }
   }
@@ -17,11 +20,10 @@
   /**
    * adds click events to show / hide button
    */
-  Backdrop.attachHideForm = function (div, show_button, hide_button) {
+  Backdrop.attachHideForm = function (div, button) {
     var hide = true;
     var div = $("#" + div);
-    var show_button = $("#" + show_button);
-    var hide_button = $("#" + hide_button);
+    var button = $("#" + button);
 
     // don't hide if there is an error in the form
     $(div).find("input").each(function () {
@@ -31,16 +33,11 @@
     });
 
     if (!hide) {
-      $(div).show();
+      $(div).removeClass('tm--hidden');
     }
-    $(show_button).on('click', function () {
+    $(button).on('click', function () {
       Backdrop.hideOtherForms(div);
-      $(div).toggle();
-      return false;
-    });
-
-    $(hide_button).on('click', function () {
-      $(div).hide();
+      $(div).toggleClass('tm--hidden');
       return false;
     });
   }
@@ -54,7 +51,7 @@
     for (var key in settings) {
       var div = settings[key].div;
       if (div != currentFormDivId) {
-        $('#' + div).hide();
+        $('#' + div).removeClass('tm--hidden').addClass('tm--hidden');
       }
     }
   }

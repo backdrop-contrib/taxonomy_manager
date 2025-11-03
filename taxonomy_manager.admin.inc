@@ -12,7 +12,7 @@ include_once BACKDROP_ROOT . "/core/modules/taxonomy/taxonomy.admin.inc";
  * List of vocabularies, which link to Taxonomy Manager interface.
  */
 function taxonomy_manager_voc_list() {
-  $output = l(t('Add new vocabulary'), 'admin/structure/taxonomy/add/vocabulary') . ' | ';
+  $output = l(t('Add new vocabulary'), 'admin/structure/taxonomy/add') . ' | ';
   $output .= l(t('Edit vocabulary settings'), 'admin/structure/taxonomy') . '<br /><br />';
 
   $vocabularies = taxonomy_get_vocabularies();
@@ -187,9 +187,14 @@ function taxonomy_manager_form($form, &$form_state, TaxonomyVocabulary $voc, $ti
   $form['tm_toolbar'] = [
     '#type' => 'fieldset',
     '#title' => t('Toolbar'),
+    '#weight' => -100,
   ];
 
-  $form['tm_toolbar']['voc_jump'] = taxonomy_manager_form_voc_jumper([], []);
+  $form['tm_toolbar']['voc_jump'] = [
+    '#type' => 'container',
+    '#attributes' => ['class' => ['tm--voc-jump-menu']],
+    'jump_menu' => taxonomy_manager_form_voc_jumper([], []),
+  ];
 
   $form['tm_toolbar']['weight_up'] = [
     // '#type' => 'button',
@@ -257,8 +262,10 @@ function taxonomy_manager_double_tree_form($form, &$form_state, $voc1, $voc2, $t
   $form = taxonomy_manager_form($form, $form_state, $voc1, $tid, $filter);
 
   $form['disable'] = [
-    '#markup' => l(t('Disable Double Tree'), 'admin/structure/taxonomy_manager/voc/' . $voc1->machine_name),
-    '#weight' => -100,
+    '#type' => 'link',
+    '#href' => 'admin/structure/taxonomy_manager/voc/' . $voc1->machine_name,
+    '#title' => t('Disable Double Tree'),
+    '#weight' => -50,
   ];
 
   $form['voc2'] = ['#type' => 'value', "#value" => $voc2];
@@ -437,8 +444,7 @@ function taxonomy_manager_search_form(&$form, $voc) {
     'data' => [
       'hideForm' => [
         [
-          'show_button' => 'edit-search-show',
-          'hide_button' => 'edit-search-cancel',
+          'button' => 'edit-search-show',
           'div' => 'edit-search',
         ],
       ],
@@ -459,7 +465,10 @@ function taxonomy_manager_search_form(&$form, $voc) {
   $form['search'] = [
     '#type' => 'fieldset',
     '#title' => t('Search'),
-    '#attributes' => ['style' => 'display:none;', 'id' => 'edit-search'],
+    '#attributes' => [
+      'class' => ['tm--hidden'],
+      'id' => 'edit-search',
+    ],
     '#description' => $search_description,
     '#collapsed' => TRUE,
     '#tree' => TRUE,
@@ -511,8 +520,7 @@ function taxonomy_manager_confirm_delete(&$form, $voc) {
     'data' => [
       'hideForm' => [
         [
-          'show_button' => 'edit-delete-confirm',
-          'hide_button' => 'edit-delete-cancel',
+          'button' => 'edit-delete-confirm',
           'div' => 'edit-delete',
         ],
       ],
@@ -529,9 +537,12 @@ function taxonomy_manager_confirm_delete(&$form, $voc) {
 
   $form['delete'] = [
     '#type' => 'fieldset',
-    '#attributes' => ['style' => 'display:none;', 'id' => 'edit-delete'],
+    '#attributes' => [
+      'class' => ['tm--hidden'],
+      'id' => 'edit-delete',
+    ],
     '#tree' => TRUE,
-    '#title' => t('Confirmation'),
+    '#title' => t('Delete selected terms'),
   ];
 
   $question = t('Are you sure you want to delete all selected terms?');
@@ -575,15 +586,17 @@ function taxonomy_manager_add_form(&$form, $voc, $hide_form = TRUE) {
       'data' => [
         'hideForm' => [
           [
-            'show_button' => 'edit-add-show',
-            'hide_button' => 'edit-add-cancel',
+            'button' => 'edit-add-show',
             'div' => 'edit-add',
           ],
         ],
       ],
       'type' => 'setting',
     ];
-    $attributes = ['style' => 'display:none;', 'id' => 'edit-add'];
+    $attributes = [
+      'class' => ['tm--hidden'],
+      'id' => 'edit-add',
+    ];
     $form['tm_toolbar']['add_show'] = [
       // '#type' => 'button',
       '#attributes' => ['class' => 'taxonomy-manager-buttons add'],
@@ -667,8 +680,7 @@ function taxonomy_manager_term_merge_form(&$form, $voc) {
     'data' => [
       'hideForm' => [
         [
-          'show_button' => 'edit-term-merge-show',
-          'hide_button' => 'edit-term-merge-cancel',
+          'button' => 'edit-term-merge-show',
           'div' => 'edit-term-merge',
         ],
       ],
@@ -681,15 +693,18 @@ function taxonomy_manager_term_merge_form(&$form, $voc) {
   $form['tm_toolbar']['term_merge_show'] = [
     // '#type' => 'button',
     '#attributes' => ['class' => ['taxonomy-manager-buttons merge']],
-    '#value' => t('Term merge'),
+    '#value' => t('Merge'),
     '#theme' => 'no_submit_button',
   ];
 
   $form['term_merge'] = [
     '#type' => 'fieldset',
     '#tree' => TRUE,
-    '#attributes' => ['style' => 'display:none;', 'id' => 'edit-term-merge'],
-    '#title' => t('Merging of terms'),
+    '#attributes' => [
+      'class' => ['tm--hidden'],
+      'id' => 'edit-term-merge',
+    ],
+    '#title' => t('Merge selected terms into destination term'),
     '#description' => $description,
   ];
 
@@ -733,8 +748,7 @@ function taxonomy_manager_move_form(&$form, $voc) {
     'data' => [
       'hideForm' => [
         [
-          'show_button' => 'edit-move-show',
-          'hide_button' => 'edit-move-cancel',
+          'button' => 'edit-move-show',
           'div' => 'edit-move',
         ],
       ],
@@ -754,8 +768,11 @@ function taxonomy_manager_move_form(&$form, $voc) {
   $form['move'] = [
     '#type' => 'fieldset',
     '#tree' => TRUE,
-    '#attributes' => ['style' => 'display:none;', 'id' => 'edit-move'],
-    '#title' => t('Moving of terms'),
+    '#attributes' => [
+      'class' => ['tm--hidden'],
+      'id' => 'edit-move',
+    ],
+    '#title' => t('Move selected terms underneath a new parent term'),
     '#description' => $description,
   ];
 
@@ -799,8 +816,7 @@ function taxonomy_manager_export_form(&$form, &$form_state, $voc) {
     'data' => [
       'hideForm' => [
         [
-          'show_button' => 'edit-export-show',
-          'hide_button' => 'edit-export-cancel',
+          'button' => 'edit-export-show',
           'div' => 'edit-export',
         ],
       ],
@@ -817,7 +833,10 @@ function taxonomy_manager_export_form(&$form, &$form_state, $voc) {
   $form['export'] = [
     '#type' => 'fieldset',
     '#tree' => TRUE,
-    '#attributes' => ['style' => 'display:none;', 'id' => 'edit-export'],
+    '#attributes' => [
+      'class' => ['tm--hidden'],
+      'id' => 'edit-export',
+    ],
     '#title' => t('Export'),
   ];
 
@@ -918,13 +937,12 @@ function taxonomy_manager_export_form(&$form, &$form_state, $voc) {
 /**
  *
  */
-function taxonomy_manager_double_tree_settings_form(&$form, $voc) {
+function taxonomy_manager_double_tree_settings_form(&$form, $selected_vocab) {
   $form['#attached']['js'][] = [
     'data' => [
       'hideForm' => [
         [
-          'show_button' => 'edit-double-tree-show',
-          'hide_button' => 'edit-double-tree-settings-cancel',
+          'button' => 'edit-double-tree-show',
           'div' => 'edit-double-tree-settings',
         ],
       ],
@@ -942,7 +960,7 @@ function taxonomy_manager_double_tree_settings_form(&$form, $voc) {
     '#type' => 'fieldset',
     '#tree' => TRUE,
     '#attributes' => [
-      'style' => 'display:none;',
+      'class' => ['tm--hidden'],
       'id' => 'edit-double-tree-settings',
     ],
     '#title' => t('Double Tree Settings'),
@@ -952,13 +970,14 @@ function taxonomy_manager_double_tree_settings_form(&$form, $voc) {
   $options = [];
   $vocs = taxonomy_get_vocabularies();
   foreach ($vocs as $v) {
-    $options[$v->machine_name] = $v->name;
+    if ($v->machine_name != $selected_vocab->machine_name) {
+      $options[$v->machine_name] = $v->name;
+    }
   }
   $form['double-tree-settings']['voc2_machine_name'] = [
     '#type' => 'select',
     '#title' => t('Vocabulary for second tree'),
     '#options' => $options,
-    '#default_value' => $voc->machine_name,
   ];
 
   $form['double-tree-settings']['submit'] = [

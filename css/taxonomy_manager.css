@@ -1,3 +1,7 @@
+.tm--hidden {
+  display: none;
+}
+
 /**
  * Taxonomy Manager Tree styles.
  */
@@ -7,8 +11,8 @@
   line-height: 120%;
 }
 
-#taxonomy-manager-double-tree-form #edit-jump,
-#taxonomy-manager-form #edit-jump {
+#taxonomy-manager-double-tree-form .tm--voc-jump-menu,
+#taxonomy-manager-form .tm--voc-jump-menu {
   float: right;
   margin-bottom: 2px;
 }
@@ -97,6 +101,8 @@
         height: 32px;
         padding: 0;
         margin: 0;
+        border: 0;
+        box-shadow: none;
       }
 
       &::before {
@@ -157,7 +163,7 @@ with the admin module */
 #taxonomy-manager .treeview .form-item,
 .treeview .form-item {
   margin: 0;
-  padding: 0;
+  padding: .125rem;
   display: flex;
 }
 
@@ -253,7 +259,7 @@ with the admin module */
 
     .tm--select-all-children-link,
     .tm--deselect-all-children-link {
-    display: inline-block;
+    display: inline-flex;
   }
 }
 
@@ -323,21 +329,25 @@ with the admin module */
   text-decoration: none;
 }
 
-div.highlightActiveTerm div.form-item {
+.tm--highlighted .form-item {
   background-color: #ddd;
+
+  label {
+    margin: 0;
+  }
 }
-.highlightActiveTerm a {
+.tm--highlighted a {
   font-weight: bold;
 }
 
-div.form-item-taxonomy-manager-top-language,
-div.form-item-taxonomy2-manager-top-language {
+.form-item-taxonomy-manager-top-language,
+.form-item-taxonomy2-manager-top-language {
   padding-right: 0.5em;
   text-align: right;
   display: inline;
 }
-div.form-item-taxonomy-manager-top-language label,
-div.form-item-taxonomy2-manager-top-language label {
+.form-item-taxonomy-manager-top-language label,
+.form-item-taxonomy2-manager-top-language label {
   display: inline;
 }
 
@@ -376,15 +386,11 @@ div.form-item-taxonomy2-manager-top-language label {
 #taxonomy-manager-double-tree-form input.taxonomy-manager-buttons,
 #taxonomy-manager-form input.taxonomy-manager-buttons {
   cursor: pointer;
-  color: #5a5a5a;
+  border-width: 1px;
   border-radius: 3px;
   text-align: center;
   font-weight: normal;
   font-size: 1em;
-  border: 1px solid #e4e4e4;
-  border-bottom: 1px solid #b4b4b4;
-  border-left-color: #d2d2d2;
-  border-right-color: #d2d2d2;
   padding: .5rem .75rem;
   margin-bottom: 0px;
   text-transform: none;
@@ -526,7 +532,7 @@ th {
  Overwrites some css settings from the admin module, which break the layout of
  the taxonomy manager.
 */
-#taxonomy-manager div.form-item:after,
+#taxonomy-manager .form-item:after,
 #taxonomy-manager ul.links:after,
 #taxonomy-manager div.admin-panel .body:after,
 #taxonomy-manager .clear-block:after {
@@ -537,13 +543,15 @@ th {
   #edit-weight-up,
   #edit-weight-down,
   #edit-delete-confirm,
-  #edit-move-show {
+  #edit-move-show,
+  #edit-term-merge-show {
     opacity: 0.5;
     pointer-events: none;
   }
 
   ~ #edit-move,
-  ~ #edit-delete {
+  ~ #edit-delete,
+  ~ #edit-term-merge {
     display: none;
   }
 }

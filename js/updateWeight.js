@@ -69,8 +69,8 @@
       var url = Backdrop.settings.updateWeight['url'];
 
       var termLineClass = 'div.term-line';
-      var termUpClass = 'svg.tm--term-up';
-      var termDownClass = 'svg.tm--term-down';
+      var termUpClass = '.tm--term-up-link';
+      var termDownClass = '.tm--term-down-link';
 
       if (parent && currentIndex) {
         parent = $(parent).slice(currentIndex);
@@ -80,6 +80,13 @@
         termUpClass = $(parent).find(termUpClass);
         termDownClass = $(parent).find(termDownClass);
       }
+
+      $(termDownClass, termUpClass).on('keypress', function (e) {
+        e.preventDefault();
+        if (e.which == 13) {
+          $(this).trigger('click');
+        }
+      });
 
       $(termUpClass).on('click', function (e) {
         e.preventDefault();

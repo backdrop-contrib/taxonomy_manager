@@ -58,7 +58,7 @@
    * loaded.
    */
   Backdrop.attachTermDataForm = function () {
-    active_term = $('div.highlightActiveTerm').find('a');
+    active_term = $('div.tm--highlighted').find('a');
     var tid = $('#taxonomy-term-data').find('input:hidden[name="tid"]').val();
     if (tid) {
       new Backdrop.TermData(tid).form();
@@ -115,12 +115,12 @@
    */
   Backdrop.activeTermSwapHighlight = function (link) {
     try {
-      $(active_term).parents('div.term-line').removeClass('highlightActiveTerm');
+      $(active_term).parents('div.term-line').removeClass('tm--highlighted');
     }
     catch (e) {
     }
     active_term = link;
-    $(active_term).parents('div.term-line:first').addClass('highlightActiveTerm');
+    $(active_term).parents('div.term-line:first').addClass('tm--highlighted');
   }
 
 })(jQuery);
