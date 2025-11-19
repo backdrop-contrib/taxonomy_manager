@@ -58,7 +58,9 @@
 }
 
 #taxonomy-manager {
+  columns: 1;
   display: flex;
+  align-items: flex-start;
   gap: 2rem;
 
   > div {
@@ -68,16 +70,17 @@
     flex-grow: 1;
   }
 
-  #taxonomy-term-data {
-    flex-basis: 50%;
-    flex-grow: 3;
+  > #taxonomy-term-data,
+  > #tm--double-tree-operations {
+    position: sticky;
+    top: 5rem;
   }
 
   > #tm--double-tree-operations {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-start;
     gap: 1rem;
     padding-block: 2rem;
     flex-basis: 32px;
@@ -136,8 +139,13 @@
     }
   }
 
-  #taxonomy-term-data:has(#taxonomy-term-data-replace:empty) {
-    display: none;
+  #taxonomy-term-data {
+    flex-basis: 50%;
+    flex-grow: 3;
+
+    &:has(#taxonomy-term-data-replace:empty) {
+      display: none;
+    }
   }
 
   fieldset {
